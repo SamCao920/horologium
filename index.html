@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HOROLOGIUM</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111110'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23F8F6F1' stroke-width='2.5'/%3E%3Cpath d='M32 10 A22 22 0 0 1 54 32' fill='none' stroke='%23C83E2B' stroke-width='5'/%3E%3Cpath d='M10 32 A22 22 0 0 1 32 10' fill='none' stroke='%2318283E' stroke-width='5'/%3E%3Cline x1='32' y1='32' x2='32' y2='16' stroke='%23F8F6F1' stroke-width='2.5' stroke-linecap='square'/%3E%3Cline x1='32' y1='32' x2='44' y2='32' stroke='%23C83E2B' stroke-width='2.5' stroke-linecap='square'/%3E%3Ccircle cx='32' cy='32' r='2.8' fill='%23F8F6F1'/%3E%3C/svg%3E" />
+  <script>window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments);window.sa_event.q?window.sa_event.q.push(a):window.sa_event.q=[a]};</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,8 +104,8 @@
         </a>
         <span class="h-3.5 w-px bg-rule"></span>
         <nav class="flex items-center gap-1" aria-label="Primary views">
-          <button type="button" id="nav-atlas-btn" data-switch-view="atlas" class="font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-ink text-paper border border-ink transition-colors">Atlas</button>
-          <button type="button" id="nav-stats-btn" data-switch-view="stats" class="font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-transparent text-muted border border-transparent hover:border-rule hover:text-ink transition-colors">Statistics</button>
+          <button type="button" id="nav-atlas-btn" data-switch-view="atlas" data-simple-event="switch_view" data-simple-event-view="atlas" class="font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-ink text-paper border border-ink transition-colors">Atlas</button>
+          <button type="button" id="nav-stats-btn" data-switch-view="stats" data-simple-event="switch_view" data-simple-event-view="stats" class="font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-transparent text-muted border border-transparent hover:border-rule hover:text-ink transition-colors">Statistics</button>
         </nav>
       </div>
 
@@ -158,7 +159,7 @@
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-catWork">Patterns in This Sample &nbsp;/&nbsp; Time-Anchored Subset (n = 144, non-random historical sample)</span>
         <div class="flex items-center gap-4 font-mono text-[11px]">
-          <button type="button" data-switch-view="stats" class="text-ink hover:text-catWork underline decoration-rule hover:decoration-catWork transition-colors">Full Statistics &rarr;</button>
+          <button type="button" data-switch-view="stats" data-simple-event="switch_view" data-simple-event-view="stats" class="text-ink hover:text-catWork underline decoration-rule hover:decoration-catWork transition-colors">Full Statistics &rarr;</button>
         </div>
       </div>
       <div id="homepage-findings-grid" class="grid grid-cols-1 md:grid-cols-3 gap-px bg-rule border border-rule"></div>
@@ -201,6 +202,7 @@
           <!-- Shuffle 3 Contrasting Figures -->
           <button
             id="shuffle-compare-btn"
+            data-simple-event="shuffle_compare"
             type="button"
             title="Compare 3 random contrasting chronotypes"
             class="text-xs font-mono uppercase tracking-[0.1em] px-3 py-2 border border-rule bg-pure text-ink hover:border-ink transition-colors"
@@ -223,10 +225,10 @@
       <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[10px] uppercase tracking-[0.14em] text-subtle mr-1">Curated Trios</span>
-          <button type="button" data-trio="iconic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Darwin / Angelou / Tesla</button>
-          <button type="button" data-trio="dawn" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">4 AM Club</button>
-          <button type="button" data-trio="owls" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Night Owls</button>
-          <button type="button" data-trio="biphasic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Biphasic</button>
+          <button type="button" data-trio="iconic" data-simple-event="compare_preset" data-simple-event-preset="iconic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Darwin / Angelou / Tesla</button>
+          <button type="button" data-trio="dawn" data-simple-event="compare_preset" data-simple-event-preset="dawn" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">4 AM Club</button>
+          <button type="button" data-trio="owls" data-simple-event="compare_preset" data-simple-event-preset="owls" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Night Owls</button>
+          <button type="button" data-trio="biphasic" data-simple-event="compare_preset" data-simple-event-preset="biphasic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Biphasic</button>
         </div>
         <div id="live-clock-indicator" class="text-[10px] uppercase tracking-[0.14em] text-catWork"></div>
       </div>
@@ -255,9 +257,9 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">Presets</span>
-            <button type="button" data-preset="classic" class="preset-btn font-mono text-[11px] px-2.5 py-1 border border-rule hover:border-ink text-ink transition-colors">9–5 Classic</button>
-            <button type="button" data-preset="early" class="preset-btn font-mono text-[11px] px-2.5 py-1 border border-rule hover:border-ink text-ink transition-colors">5 AM Maker</button>
-            <button type="button" data-preset="owl" class="preset-btn font-mono text-[11px] px-2.5 py-1 border border-rule hover:border-ink text-ink transition-colors">Night Owl</button>
+            <button type="button" data-preset="classic" data-simple-event="set_personal_schedule" data-simple-event-preset="classic" class="preset-btn font-mono text-[11px] px-2.5 py-1 border border-rule hover:border-ink text-ink transition-colors">9–5 Classic</button>
+            <button type="button" data-preset="early" data-simple-event="set_personal_schedule" data-simple-event-preset="early" class="preset-btn font-mono text-[11px] px-2.5 py-1 border border-rule hover:border-ink text-ink transition-colors">5 AM Maker</button>
+            <button type="button" data-preset="owl" data-simple-event="set_personal_schedule" data-simple-event-preset="owl" class="preset-btn font-mono text-[11px] px-2.5 py-1 border border-rule hover:border-ink text-ink transition-colors">Night Owl</button>
             <button type="button" id="export-user-ics-btn" class="font-mono text-[11px] uppercase tracking-[0.08em] px-2.5 py-1 bg-ink text-paper hover:bg-catWork transition-colors ml-1">Export My .ICS</button>
           </div>
         </div>
@@ -420,7 +422,7 @@
             Distributions, hourly activity curves, discipline benchmarks, chronotype splits, and correlations computed live across the entire Horologium dataset.
           </p>
         </div>
-        <button type="button" data-switch-view="atlas" class="self-start md:self-end font-mono text-[11px] uppercase tracking-[0.12em] px-4 py-2 border border-ink bg-pure text-ink hover:bg-ink hover:text-paper transition-colors">
+        <button type="button" data-switch-view="atlas" data-simple-event="switch_view" data-simple-event-view="atlas" class="self-start md:self-end font-mono text-[11px] uppercase tracking-[0.12em] px-4 py-2 border border-ink bg-pure text-ink hover:bg-ink hover:text-paper transition-colors">
           &larr; Back to Atlas
         </button>
       </section>
@@ -432,8 +434,8 @@
           <p class="text-xs text-muted">Restrict all 20 charts and tables strictly to entries whose primary sources cite explicit clock times (n=144).</p>
         </div>
         <div id="stats-scope-controls" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Statistics sample scope">
-          <button type="button" data-stats-scope="all" class="stats-scope-btn font-mono text-[11px] uppercase tracking-[0.1em] px-3 py-1.5 border border-ink bg-ink text-paper transition-colors">All 250</button>
-          <button type="button" data-stats-scope="clocked" class="stats-scope-btn font-mono text-[11px] uppercase tracking-[0.1em] px-3 py-1.5 border border-rule bg-paper text-ink hover:border-ink transition-colors">Time-Anchored Only (n=144)</button>
+          <button type="button" data-stats-scope="all" data-simple-event="filter_stats_scope" data-simple-event-scope="all" class="stats-scope-btn font-mono text-[11px] uppercase tracking-[0.1em] px-3 py-1.5 border border-ink bg-ink text-paper transition-colors">All 250</button>
+          <button type="button" data-stats-scope="clocked" data-simple-event="filter_stats_scope" data-simple-event-scope="clocked" class="stats-scope-btn font-mono text-[11px] uppercase tracking-[0.1em] px-3 py-1.5 border border-rule bg-paper text-ink hover:border-ink transition-colors">Time-Anchored Only (n=144)</button>
         </div>
       </section>
 
@@ -1172,6 +1174,7 @@
     function downloadFigureICS(figureId) {
       const figure = FIGURES.find(f => f.id === figureId);
       if (!figure) return;
+      sa_event('download_ics', { kind: 'figure' });
       const icsContent = generateICS(figure);
       const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -1194,6 +1197,7 @@
         source: { citation: 'Custom Horologium Schedule Overlay', url: null },
         schedule: buildUserScheduleBlocks(),
       };
+      sa_event('download_ics', { kind: 'mine' });
       const icsContent = generateICS(userObj);
       const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -1332,7 +1336,7 @@
             <div class="py-3.5 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2.5 md:gap-6 items-center">
               <div class="flex items-center justify-between gap-2 min-w-0">
                 <div class="min-w-0">
-                  <button type="button" data-open-detail="${escapeHtml(f.id)}" class="font-editorial text-lg font-normal text-ink hover:text-catWork transition-colors truncate block text-left">
+                  <button type="button" data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}" class="font-editorial text-lg font-normal text-ink hover:text-catWork transition-colors truncate block text-left">
                     ${escapeHtml(f.name)}
                   </button>
                   <div class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted mt-0.5">
@@ -1573,14 +1577,14 @@
 
               <!-- Serif Name & Lifespan -->
               <div class="mt-2.5 flex items-baseline justify-between gap-2">
-                <button type="button" data-open-detail="${escapeHtml(f.id)}" class="font-editorial text-2xl font-normal tracking-[-0.015em] text-ink group-hover:text-catWork transition-colors text-left leading-tight">
+                <button type="button" data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}" class="font-editorial text-2xl font-normal tracking-[-0.015em] text-ink group-hover:text-catWork transition-colors text-left leading-tight">
                   ${escapeHtml(f.name)}
                 </button>
                 <span class="font-mono text-[10px] text-subtle shrink-0">${escapeHtml(f.years)}</span>
               </div>
 
               <!-- Razor-Sharp 24h Ribbon -->
-              <div class="mt-4 cursor-pointer" data-open-detail="${escapeHtml(f.id)}">
+              <div class="mt-4 cursor-pointer" data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}">
                 <div class="h-2.5 w-full flex overflow-hidden">
                   ${miniBar}
                 </div>
@@ -1613,7 +1617,7 @@
             <div class="mt-4 pt-3.5 border-t border-rule flex items-center justify-between gap-2">
               <button
                 type="button"
-                data-open-detail="${escapeHtml(f.id)}"
+                data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}"
                 class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:text-catWork transition-colors"
               >
                 Inspect &rarr;
@@ -2281,6 +2285,7 @@
         source: { citation: `Horologium Modal Average (${lastCompositeLabel})`, url: null },
         schedule: lastCompositeBlocks,
       };
+      sa_event('download_ics', { kind: 'average' });
       const icsContent = generateICS(obj);
       const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -2768,7 +2773,7 @@
         { label: 'Most Exercise', fig: mostExercise, stat: `${mostExercise.exercise}h / day`, color: 'text-catExercise' },
       ];
       document.getElementById('stats-extremes-grid').innerHTML = extremes.map(ex => `
-        <button type="button" data-open-detail="${escapeHtml(ex.fig.id)}" class="bg-pure hover:bg-paper p-5 text-left transition-colors group">
+        <button type="button" data-open-detail="${escapeHtml(ex.fig.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(ex.fig.profession)}" class="bg-pure hover:bg-paper p-5 text-left transition-colors group">
           <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">${ex.label}</div>
           <div class="font-editorial text-2xl text-ink group-hover:text-catWork transition-colors mt-1.5">${escapeHtml(ex.fig.name)}</div>
           <div class="font-mono text-xs ${ex.color} mt-1">${ex.stat} &middot; ${escapeHtml(ex.fig.profession)}</div>
@@ -3106,7 +3111,9 @@
 
     function bindEvents() {
       const searchInput = document.getElementById('search-input');
+      let searchTracked = false;
       searchInput.addEventListener('input', e => {
+        if (!searchTracked && e.target.value) { searchTracked = true; sa_event('use_search'); }
         state.searchQuery = e.target.value;
         renderFilters();
         renderDirectory();
@@ -3395,5 +3402,6 @@
   </script>
 <!-- 100% privacy-first analytics -->
 <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+<script async src="https://scripts.simpleanalyticscdn.com/auto-events.js"></script>
 </body>
 </html>
