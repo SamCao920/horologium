@@ -1,27 +1,45 @@
 # Horologium
 
-**An editorial atlas and statistical study of daily routines and work habits across history.**
+[Open the atlas](https://horologium-9bi.pages.dev/) to compare reconstructed daily routines from five fields. Select a block to see its source, life period when known, and the basis for its timing. The archive is a nonrandom selection. Differences between groups are descriptive.
 
-Horologium showcases reconstructed 24-hour schedules, work rituals, portraits, and statistical patterns drawn from **250 historical and modern figures**—spanning **Writers**, **Science & Medicine**, **Philosophers**, **Statesmen & Leaders**, and **Arts, Design & Music**.
+## Using the atlas
 
-## Features
+- Compare up to three profiles. Adding a fourth lets you choose whom to replace. Copy link shares only profile IDs and the definition of work.
+- Search without accents. Press `/` to focus search. In a profile, use the arrow keys to move within the list you opened and Escape to return.
+- Add your own schedule, optionally deduct lunch, and check net work before exporting. Local storage keeps your settings, bookmarks and comparison, including an empty selection.
+- Preview a personal schedule, a profile or a composite day before downloading an iCalendar file. The default is a single calendar day. Optional repeats cover 7 or 30 days including the first day. Times are local to the calendar, with overnight blocks split at midnight. Unknown and unscheduled time stays free.
 
-- **Atlas & Filterable Directory** — Search and filter all 250 profiles by discipline, chronotype (*Early Bird*, *Night Owl*, *Biphasic Sleeper*), daily habits, and **Source Fidelity** (*Time-Anchored* vs. *Biographical Sketch*), or press `/` to jump straight to search.
-- **24-Hour Timeline Comparison** — Stack up to three figures side by side along a synchronized 24-hour ruler with a live **NOW** clock indicator, **Shuffle 3** randomizer, and curated comparison trios.
-- **Personal Schedule Overlay** — Toggle your own wake, work, and sleep times directly onto the timeline to measure live Work Hours and Sleep overlap against any figure, and export your custom routine as an `.ics` file.
-- **Interactive Category Highlighting** — Click any activity swatch in the masthead (*Sleep*, *Work Hours*, *Exercise*, *Leisure*, *Meals*) to isolate that category across the entire archive.
-- **Comprehensive Statistics Panel** — 20 live analytical modules with an **Analytical Sample Scope** toggle (*All 250* or *Time-Anchored Only*) covering sleep and work-hour histograms, a 24-hour collective activity curve, Sleep vs. Work Hours correlation (`r`), wake-up and bedtime distributions, session architecture, wake-to-work lag, Work-to-Sleep ratios, a 24-hour focus & movement density heatmap, habit lift analysis, percentile benchmarks (`P10`–`P90`), discipline & era matrices, and clickable archive extremes.
-- **Detail Drawer, Portraits & Primary Citations** — Inspect any figure's portrait, hourly breakdown, work-ethic quote, historical context, primary source, and explicit estimation disclosure, with keyboard navigation (`←` / `→`) and URL hash deep-linking.
-- **Calendar Export (`.ics`) & Bookmarks** — Generate and download RFC 5545 `.ics` calendar files for Google Calendar or Apple Calendar, and star favorite routines locally in the browser.
+## Reading the evidence
 
-## Data Provenance & Methodology
+Solid blocks indicate a clock window found in the linked account. A reported range can have multiple possible endpoints. The detail text explains the value used. Hatching indicates editorial timing. Gaps mark unknown activity. Timing coverage measures the duration of the solid blocks. It says nothing about how typical that particular day was.
 
-Horologium builds on the foundational archival work of Mason Currey's *Daily Rituals* (2013) and *Daily Rituals: Women at Work* (2019), expanded with primary diaries, *The Paris Review* interviews, and biographies. **Work Hours** denotes primary craft, lab, study, or statecraft blocks as described in sources (which vary in scope across fields). Core wake, work, exercise, and sleep anchors are sourced; surrounding meal and transition blocks are conservatively estimated to complete each 24-hour bar.
+A reference may lead to an interview, a page or chapter in a specified edition, a bibliographic record, or a catalog search. The link label identifies what is available. A contents page locates the relevant entry. Only a checked passage supports a reported interval. Unverified quotations are hidden, and paraphrases are labeled.
 
-## Tech Stack
+Examples include [Angelou’s hotel routine](https://www.theparisreview.org/interviews/2279/the-art-of-fiction-no-119-maya-angelou), [Darwin’s study sessions](https://www.darwinproject.ac.uk/commentary/curious/darwin-and-working-home), [Murakami’s novel-writing period](https://www.theparisreview.org/blog/2021/08/03/redux-the-runner-trying-to-disappear/) and [Franklin’s plan](https://www.gutenberg.org/files/20203/20203-h/20203-h.htm). The print references include Mason Currey’s [Daily Rituals](https://toc.library.ethz.ch/objects/pdf03/e65_978-0-330-51249-7_01.pdf) and [Daily Rituals: Women at Work](https://catalog.freelibrary.org/Record/2443278/TOC).
 
-Built as a single self-contained static site using HTML, Tailwind CSS, Chart.js, and vanilla JavaScript.
+## Statistics
+
+| View | Included records |
+| --- | --- |
+| Reconstructed days | Complete modeled days with identifiable work under the selected definition. Excludes proposed or ideal days, satire and gaps. |
+| Original selection | Eligible records in the previous “Time-Anchored” group. This preserves the earlier grouping for sensitivity checks. |
+| Reported intervals | Only windows with checked timing. The evidence covers parts of days, so this view omits daily statistics. |
+| Table 19 | The entire eligible archive split by membership in the original selection, independent of the sample filter. |
+
+Each minute has one primary purpose. Movement and other secondary tags add context without increasing totals. “Primary craft” counts blocks assigned to the person’s central activity. “All professional work” also includes other duties, day jobs and inseparable mixed blocks. This distinction is editorial. Missing habit tags can reflect incomplete documentation.
+
+A session joins adjacent work blocks, including across midnight. Daily totals and longest sessions each give one observation per person. The pooled median gives one observation per session. The main sleep is the longest episode after joining midnight boundaries unless a record specifies `mainSleepStart`. Bedtimes are ordered from noon to noon. First work is the next work onset after waking. The composite shows the most frequent activity at each half-hour midpoint and can differ from the mean durations below it.
+
+## Development
+
+Serve the repository root as static files with `python3 -m http.server 8000`. No build step is required. Tailwind CSS, Chart.js, fonts and optional portrait lookups use external services.
+
+- `index.html` defines the views and loads the scripts in order.
+- `data/*.js` contains readable records grouped by field. Times are decimal hours from 0 to 24. Each block starts where the previous block ends. Use `Unknown` for an explicit gap. Add `reported: true` only after checking the cited passage and recording its locator and period.
+- `core.js` contains the shared calculations, schedule validation and [iCalendar](https://www.rfc-editor.org/rfc/rfc5545.html) serialization.
+- `app.js` renders the page, manages navigation and stores preferences.
+- Run `node --test` with Node.js 20 or later. The regression suite uses built-in modules and reads the same data scripts as the page. Update the archive-size assertion when intentionally adding or removing profiles.
 
 ## License
 
-Open source under the MIT License.
+[MIT](LICENSE)
