@@ -5,14 +5,14 @@ const searchCache = new WeakMap();
 function searchIndex(f) {
   if (searchCache.has(f)) return searchCache.get(f);
   const parts = [];
-  const add = (label, value) => {
-    if (value) parts.push({ label, value, text: normalizeSearch(value) });
+  const add = (label, value, title = '') => {
+    if (value) parts.push({ label, value, text: normalizeSearch(value), title: normalizeSearch(title) });
   };
   add('Name', f.name);
   add('Profile', [f.profession, f.era, f.chronotype, f.years].join(' · '));
   add('Habits', f.habits.join(' · '));
   for (const b of f.schedule) {
-    add(formatHour(b.start), [b.title, b.detail, ...(b.tags || [])].filter(Boolean).join(' · '));
+    add(formatHour(b.start), [b.title, b.detail, ...(b.tags || [])].filter(Boolean).join(' · '), b.title);
   }
   if (f.quoteStatus === 'verified') {
     add('Quotation', f.quote);
@@ -44,12 +44,19 @@ function searchMatch(f, query) {
   const phrase = text.includes(query);
   const words = query.split(' ');
   if (!phrase && !words.every(word => text.includes(word))) return null;
-  const part = parts.find(p => p.text.includes(query)) ||
-    parts.find(p => words.some(w => !name.includes(w) && p.text.includes(w)));
+  const terms = words.filter(word => !name.includes(word));
+  const part = parts.find(p => p.title.includes(query)) ||
+    parts.find(p => p.text.includes(query)) ||
+    parts.find(p => terms.some(term => p.title.includes(term))) ||
+    parts.find(p => terms.some(term => p.text.includes(term)));
   if (!part) return { rank: 1 };
-  const token = part.text.includes(query) ? query : words.find(w => !name.includes(w) && part.text.includes(w));
-  const start = Math.max(0, part.text.indexOf(token) - 50);
-  const end = start + Math.max(148, token.length + 70);
+  const token = part.text.includes(query) ? query : terms.find(term => part.text.includes(term));
+  const limit = Math.max(148, token.length + 70);
+  const match = part.text.indexOf(token);
+  const offset = Math.max(0, Math.min(match - 50, part.value.length - limit));
+  const start = part.value.lastIndexOf(' ', offset) + 1;
+  const boundary = part.value.indexOf(' ', start + limit);
+  const end = boundary < 0 ? part.value.length : boundary;
   const excerpt = part.value.slice(start, end);
   return {
     rank: phrase ? 2 : 3, label: part.label,

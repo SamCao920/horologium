@@ -355,7 +355,9 @@ test('the first paint is dark unless the reader saved light mode', () => {
 test('search connects names with activities, shows context and protects unverified quotations', () => {
   const kafka = get('franz-kafka');
   for (const query of ['insurance kafka', 'kafka insurance']) {
-    assert.match(searchMatch(kafka, query).excerpt, /insurance/i);
+    const match = searchMatch(kafka, query);
+    assert.equal(match.label, '8:30 AM');
+    assert.match(match.excerpt, /^Insurance Institute Day Job/);
   }
   assert.equal(searchMatch(kafka, 'kafka teapot'), null);
   assert.equal(searchMatch(get('henri-poincare'), 'henri poincare').rank, 0);
