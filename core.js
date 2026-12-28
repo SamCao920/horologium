@@ -2,13 +2,13 @@
 
 const archive = [];
 const purposes = {
-  Sleep: '#515151',
-  Work: '#161616',
-  'Other work': '#414141',
-  Exercise: '#959595',
-  Leisure: '#e5e5e5',
-  Meals: '#b8b8b8',
-  Personal: '#cfcfcf',
+  Sleep: '#84a6c5',
+  Work: '#e6bf7c',
+  'Other work': '#b38c57',
+  Exercise: '#86b294',
+  Leisure: '#6c697e',
+  Meals: '#d68672',
+  Personal: '#c9b5c9',
   Unknown: '#fafafa'
 };
 

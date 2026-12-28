@@ -2,7 +2,7 @@
 
 const CATEGORY_META = Object.fromEntries(Object.entries(purposes).map(([label, color]) => [label, { label, color }]));
 function activityInk(category) {
-  return ['Work', 'Sleep', 'Other work'].includes(category) ? '#fff' : '#111';
+  return category === 'Leisure' ? '#fff' : '#111';
 }
 
 const el = id => document.getElementById(id);
@@ -351,9 +351,70 @@ function getFilteredFigures(matches = new Map()) {
 function updateInspector(personName, block, fullSchedule) {
   const f = FIGURES.find(f => f.schedule === fullSchedule);
   el('timeline-inspector').innerHTML = `
-    <p><strong>${escapeHtml(personName)}</strong> · ${formatRange(block.start, block.end)} · ${formatDuration(block.end - block.start)} · ${escapeHtml(block.title)}</p>
-    <p>${escapeHtml(block.detail)}</p>
-    ${f ? `<p class="w-full text-muted">${blockLabel(block, f)} · ${escapeHtml(period(f))} · ${sourceLink(f)}</p>` : ''}`;
+    <div class="interval-info">
+      <strong>${escapeHtml(personName)}</strong>
+      <span>${formatRange(block.start, block.end)} · ${formatDuration(block.end - block.start)}</span>
+      ${f ? `<span>${blockLabel(block, f)}</span>` : ''}
+    </div>
+    <div>
+      <h3>${escapeHtml(block.title)}</h3>
+      <p>${escapeHtml(block.detail)}</p>
+      ${f ? `<p class="interval-source">${escapeHtml(period(f))} · ${sourceLink(f)}</p>` : ''}
+    </div>`;
+}
+
+function comparisonRow(f, blocks) {
+  const id = f ? escapeHtml(f.id) : '__user__';
+  const name = f ? escapeHtml(f.name) : 'Your schedule';
+  const totals = computeTotals(blocks);
+  const work = f ? workLabel(totals) : formatDuration(totals.Work) + ' work';
+  const sleep = totals.Sleep || !f ? formatDuration(totals.Sleep) + ' sleep' : 'Sleep unknown';
+  const segments = blocks.map((b, idx) => {
+    const width = (b.end - b.start) / 24 * 100;
+    const muted = state.highlightedCategory && state.highlightedCategory !== b.category;
+    const label = escapeHtml(b.category);
+    const title = [name, formatRange(b.start, b.end), escapeHtml(b.title)];
+    if (f) title.push(timing(b, f));
+    return `
+      <div aria-hidden="true" data-category="${label}" data-inspect-person="${id}" data-inspect-idx="${idx}"
+        class="timeline-segment ${f ? pattern(b) : ''} ${muted ? 'seg-dimmed' : ''}"
+        style="width:${width}%;background-color:${purposes[b.category]};color:${activityInk(b.category)}"
+        title="${title.join(' · ')}">
+        <span class="font-mono pointer-events-none">${label}</span>
+      </div>`;
+  }).join('');
+  return `
+    <div class="comparison-row">
+      <div class="person">
+        ${f ? `<button type="button" data-open-detail="${id}" data-simple-event="open_figure"
+          data-simple-event-discipline="${escapeHtml(f.profession)}">${name}</button>` : name}
+        <div class="hours"><span>${work}</span> · <span>${sleep}</span></div>
+      </div>
+      <div class="day-track">
+        <div class="relative flex">
+          ${segments}
+          <div class="pointer-events-none absolute inset-0 grid grid-cols-8">
+            ${Array(8).fill('<div class="border-r last:border-r-0"></div>').join('')}
+          </div>
+          <div class="live-marker pointer-events-none absolute top-0 bottom-0 w-[1.5px] z-20" style="left:${getCurrentHourFloat() / 24 * 100}%"></div>
+        </div>
+        <div class="mobile-hours" aria-hidden="true">
+          <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+        </div>
+      </div>
+      ${f ? `<div class="row-actions">
+        <button type="button" data-download-ics="${id}" title="Download calendar (.ics)" aria-label="Download ${name} calendar (.ics)">
+          <svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/>
+          </svg>
+        </button>
+        <button type="button" data-remove-compare="${id}" title="Remove" aria-label="Remove ${name}">
+          <svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>` : ''}
+    </div>`;
 }
 
 function renderComparison() {
@@ -371,7 +432,9 @@ function renderComparison() {
     available.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} · ${escapeHtml(f.profession)}</option>`).join('');
   if (state.compareIds.length === 3) quickSelect.options[0].textContent = 'Replace a person…';
   el('share-compare').disabled = !state.compareIds.length;
-  el('timeline-inspector').textContent = 'Select a time block to inspect its timing and source.';
+  const inspector = el('timeline-inspector');
+  if (rowsEl.contains(inspector)) el('at-time').before(inspector);
+  inspector.textContent = 'Select a name for the full day or a block for its source.';
   const userBlocks = state.userOverlayEnabled ? buildUserScheduleBlocks() : [];
 
   const selectedFigures = state.compareIds
@@ -386,99 +449,9 @@ function renderComparison() {
     emptyEl.classList.remove('hidden');
   } else {
     emptyEl.classList.add('hidden');
-    let html = '';
-
-    for (const f of selectedFigures) {
-      const totals = computeTotals(f.schedule);
-      const segmentsHtml = f.schedule.map((b, idx) => {
-        const widthPct = ((b.end - b.start) / 24) * 100;
-        const meta = CATEGORY_META[b.category];
-        const showLabel = widthPct >= 14;
-        const dimCls = state.highlightedCategory && state.highlightedCategory !== b.category ? 'seg-dimmed' : '';
-        return `
-          <div aria-hidden="true"
-            data-inspect-person="${escapeHtml(f.id)}"
-            data-inspect-idx="${idx}"
-            class="timeline-segment ${pattern(b)} ${dimCls} relative h-full border-r border-pure/45 last:border-r-0 flex items-center justify-center overflow-hidden cursor-pointer"
-            style="width:${widthPct}%; background-color:${meta.color};color:${activityInk(b.category)};"
-          title="${escapeHtml(f.name)} · ${formatRange(b.start, b.end)} · ${escapeHtml(b.title)} · ${timing(b, f)}"
-          >
-            ${showLabel ? `<span class="font-mono truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
-          </div>
-        `;
-      }).join('');
-
-      html += `
-        <div class="py-3.5 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2.5 md:gap-6 items-center">
-          <div class="flex items-center justify-between gap-2 min-w-0">
-            <div class="min-w-0">
-              <button type="button" data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}" class="font-editorial text-lg font-normal text-ink hover:text-catWork transition-colors truncate block text-left">
-                ${escapeHtml(f.name)}
-              </button>
-              <div class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted mt-0.5">
-            <span class="text-catWork">${workLabel(totals)}</span> · ${escapeHtml(coverage(f))}
-              </div>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-download-ics="${escapeHtml(f.id)}" title="Download .ics" aria-label="Download ${escapeHtml(f.name)} calendar (.ics)" class="font-mono text-[10px] px-1.5 py-1 border border-transparent hover:border-rule text-subtle hover:text-ink transition-colors">
-                .ics
-              </button>
-              <button type="button" data-remove-compare="${escapeHtml(f.id)}" title="Remove" aria-label="Remove ${escapeHtml(f.name)}" class="p-1 text-subtle hover:text-catWork transition-colors">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="relative h-9 bg-paperAlt flex">
-            ${segmentsHtml}
-            <div class="pointer-events-none absolute inset-0 grid grid-cols-8">
-              ${Array(8).fill('<div class="border-r border-white/20 last:border-r-0"></div>').join('')}
-            </div>
-            <div class="live-marker pointer-events-none absolute top-0 bottom-0 w-[1.5px] bg-catWork z-20" style="left:${(getCurrentHourFloat() / 24) * 100}%"></div>
-          </div>
-        </div>
-      `;
-    }
-
+    let html = selectedFigures.map(f => comparisonRow(f, f.schedule)).join('');
     if (userBlocks.length) {
-      const userTotals = computeTotals(userBlocks);
-      const userSegs = userBlocks.map((b, idx) => {
-        const widthPct = ((b.end - b.start) / 24) * 100;
-        const meta = CATEGORY_META[b.category];
-        const showLabel = widthPct >= 14;
-        const dimCls = state.highlightedCategory && state.highlightedCategory !== b.category ? 'seg-dimmed' : '';
-        return `
-          <div aria-hidden="true"
-            data-inspect-person="__user__"
-            data-inspect-idx="${idx}"
-            class="timeline-segment ${dimCls} relative h-full border-r border-pure/50 last:border-r-0 flex items-center justify-center overflow-hidden cursor-pointer"
-            style="width:${widthPct}%; background-color:${meta.color};color:${activityInk(b.category)};"
-            title="Your Schedule · ${escapeHtml(formatRange(b.start, b.end))} · ${escapeHtml(b.title)}"
-          >
-            ${showLabel ? `<span class="font-mono truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
-          </div>
-        `;
-      }).join('');
-
-      html += `
-        <div class="pt-4 pb-2 bg-paper/60 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2.5 md:gap-6 items-center">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="w-1.5 h-1.5 bg-catWork inline-block"></span>
-              <span class="font-editorial text-lg font-medium text-ink">Your Schedule</span>
-            </div>
-            <div class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted mt-0.5">
-            ${formatDuration(userTotals.Work)} work · ${formatDuration(userTotals.Sleep)} sleep
-            </div>
-          </div>
-          <div class="relative h-9 ring-1 ring-ink ring-offset-2 ring-offset-pure flex">
-            ${userSegs}
-            <div class="pointer-events-none absolute inset-0 grid grid-cols-8">
-              ${Array(8).fill('<div class="border-r border-white/20 last:border-r-0"></div>').join('')}
-            </div>
-          </div>
-        </div>
-      `;
+      html += comparisonRow(null, userBlocks);
 
       const overlapEl = document.getElementById('user-overlap-summary');
       if (selectedFigures.length === 0) {
@@ -718,7 +691,7 @@ function openDetailDrawer(figureId, opener) {
   const backdrop = document.getElementById('drawer-backdrop');
   const panel = document.getElementById('drawer-panel');
 
-  document.getElementById('drawer-eyebrow').textContent = `${f.profession}  /  ${f.era}`;
+  document.getElementById('drawer-eyebrow').textContent = f.profession;
   document.getElementById('drawer-title').textContent = f.name;
   document.getElementById('drawer-years').textContent = `${f.years}  ·  ${sleepLabel(f)}`;
 
@@ -731,104 +704,64 @@ function openDetailDrawer(figureId, opener) {
     return `<div style="width:${w}%;background-color:${color};" class="h-full ${pattern(b)} border-r border-paper/40 last:border-r-0" title="${escapeHtml(formatRange(b.start, b.end))} · ${escapeHtml(b.title)}"></div>`;
   }).join('');
 
-  const summaryCells = Object.keys(purposes).filter(cat => totals[cat]).map(cat => {
-    const hrs = totals[cat];
-    const pct = Math.round((hrs / 24) * 100);
-    const color = CATEGORY_META[cat].color;
-    return `
-      <div class="p-3 bg-pure">
-        <div class="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-subtle">
-          <span class="w-2 h-2 inline-block" style="background-color:${color}"></span>
-          <span>${cat === 'Work' ? 'Work' : cat}</span>
-        </div>
-        <div class="mt-1.5 font-editorial text-xl text-ink">${formatDuration(hrs)} <span class="font-mono text-[10px] text-subtle">${pct}%</span></div>
+  const summaryCells = Object.keys(purposes).filter(cat => totals[cat]).map(cat => `
+    <div>
+      <dt><i style="background-color:${purposes[cat]}"></i>${escapeHtml(cat)}</dt>
+      <dd>${formatDuration(totals[cat])} <small>${Math.round(totals[cat] / 24 * 100)}%</small></dd>
+    </div>`).join('');
+
+  const hourlyRows = f.schedule.map(b => `
+    <li>
+      <div class="hour-start" title="${formatRange(b.start, b.end)}">
+        <span>${formatHour(b.start)}</span>
+        <span>${formatDuration(b.end - b.start)}</span>
       </div>
-    `;
-  }).join('');
-
-  const hourlyRows = f.schedule.map(b => {
-    const color = CATEGORY_META[b.category].color;
-    const dur = formatDuration(b.end - b.start);
-    return `
-      <li class="py-3.5 flex gap-3.5 items-start">
-        <span class="w-2 h-2 mt-1.5 shrink-0" style="background-color:${color}"></span>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <span class="font-mono text-xs text-ink">${escapeHtml(formatRange(b.start, b.end))}</span>
-            <span class="font-mono text-[10px] text-muted">${blockLabel(b, f)} · ${dur}</span>
-          </div>
-          <p class="font-editorial text-lg text-ink leading-snug mt-0.5">${escapeHtml(b.title)}</p>
-          <p class="text-xs text-muted mt-0.5 leading-relaxed">${escapeHtml(b.detail)}</p>
-        </div>
-      </li>
-    `;
-  }).join('');
-
-  const habitsHtml = f.habits.map(h =>
-    `<span class="font-mono text-[10px] uppercase tracking-[0.08em] px-2 py-1 border border-rule bg-pure text-ink">${escapeHtml(h)}</span>`
-  ).join('');
-
-  const sourceBlockHtml = sourceLink(f);
+      <div>
+        <h4>${escapeHtml(b.title)}</h4>
+        <p>${escapeHtml(b.detail)}</p>
+        <div class="hour-note"><i style="background-color:${purposes[b.category]}"></i>${blockLabel(b, f)}</div>
+      </div>
+    </li>`).join('');
 
   document.getElementById('drawer-body').innerHTML = `
-    <!-- Actions -->
-    <div class="flex flex-wrap items-center gap-2.5">
-      <button
-        type="button"
-        data-download-ics="${escapeHtml(f.id)}"
-        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] px-4 py-2.5 bg-ink text-paper hover:bg-catWork transition-colors"
-      >
-        <span>Calendar (.ics)</span>
-      </button>
-      <button
-        type="button"
-        data-toggle-compare="${escapeHtml(f.id)}"
-        id="drawer-compare-btn"
-        class="flex-1 sm:flex-none inline-flex items-center justify-center font-mono text-[11px] uppercase tracking-[0.12em] px-4 py-2.5 border transition-colors ${isCompared ? 'bg-catWork text-white border-catWork' : 'bg-pure text-ink border-ink hover:bg-ink hover:text-paper'}"
-      >
+    <div class="profile-actions">
+      <button type="button" data-toggle-compare="${escapeHtml(f.id)}" id="drawer-compare-btn" class="index-link">
         ${isCompared ? 'Remove' : '+ Compare'}
       </button>
-      <button
-        type="button"
-        data-toggle-save="${escapeHtml(f.id)}"
-        class="inline-flex items-center justify-center font-mono text-[11px] uppercase tracking-[0.1em] px-3 py-2.5 border transition-colors ${state.savedIds.has(f.id) ? 'border-catLeisure text-catLeisure bg-catLeisure/10' : 'border-rule bg-pure text-muted hover:border-ink hover:text-ink'}"
-      >
-        ${state.savedIds.has(f.id) ? '★ Saved' : '☆ Save'}
+      <button type="button" data-toggle-save="${escapeHtml(f.id)}" aria-pressed="${state.savedIds.has(f.id)}" class="index-link">
+        ${state.savedIds.has(f.id) ? 'Saved' : 'Save'}
       </button>
+      <button type="button" data-download-ics="${escapeHtml(f.id)}" class="index-link">Calendar (.ics)</button>
     </div>
-
+    <section class="profile-summary">
+      <p>${escapeHtml(period(f))}</p>
+      <div class="profile-track">${barHtml}</div>
+      <div class="mobile-hours" aria-hidden="true">
+        <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+      </div>
+      <div class="profile-totals">${workLabel(totals)} · ${formatDuration(totals.Sleep)} sleep · ${escapeHtml(coverage(f))}</div>
+    </section>
     <nav class="profile-jumps" aria-label="Profile sections">
       <button type="button" data-jump="daily-schedule" class="index-link">Daily schedule</button>
+      <button type="button" data-jump="daily-about" class="index-link">Background</button>
       <button type="button" data-jump="daily-sources" class="index-link">Sources</button>
     </nav>
-    <!-- Portrait & Bio -->
-    <div class="flex gap-4 items-start">
-      <div id="drawer-portrait-wrap" class="w-20 h-28 sm:w-32 sm:h-40 shrink-0 border border-ink bg-pure relative overflow-hidden flex flex-col items-center justify-center text-center select-none">
-        <span class="font-editorial text-3xl text-ink tracking-tight">${escapeHtml(getInitials(f.name))}</span>
-        <span class="font-mono text-[9px] uppercase tracking-[0.14em] text-subtle mt-1">${escapeHtml(f.years)}</span>
-      </div>
-      <div class="space-y-3 min-w-0 flex-1">
-        <p class="text-sm text-ink leading-relaxed">${escapeHtml(f.bio)}</p>
-        <div class="flex flex-wrap gap-1.5">${habitsHtml}</div>
-        <p id="drawer-portrait-credit" class="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-subtle"></p>
-      </div>
-    </div>
+    <section id="daily-schedule" tabindex="-1" aria-label="Reconstructed day">
+      <ol>${hourlyRows}</ol>
+    </section>
+    <section id="daily-about" tabindex="-1">
+      <h3>Background</h3>
+      <div id="drawer-portrait-wrap"></div>
+      <p>${escapeHtml(f.bio)}</p>
+      <p>${escapeHtml(f.context)}</p>
+      <p class="profile-habits">${f.habits.map(escapeHtml).join(' · ')}</p>
+      <p id="drawer-portrait-credit" class="hidden"></p>
+    </section>
     ${periodNotes(f)}
-    <p class="text-sm">${escapeHtml(period(f))} · ${coverage(f)} · ${workLabel(totals)}</p>
-    <div class="space-y-3">
-      <h3 class="font-mono text-[10px] uppercase tracking-[0.12em]">24 hours · solid for reported times, hatched for estimates</h3>
-      <div>
-        <div class="h-5 w-full flex overflow-hidden">
-          ${barHtml}
-        </div>
-        <div class="flex justify-between font-mono text-[10px] text-subtle mt-1.5">
-          <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-rule border border-rule">
-        ${summaryCells}
-      </div>
-    </div>
+    <section class="profile-breakdown">
+      <h3>Hours by activity</h3>
+      <dl>${summaryCells}</dl>
+    </section>
 
     ${f.quoteStatus === 'verified' ? `
       <blockquote class="pl-5 border-l-2 border-catWork py-1">
@@ -836,30 +769,14 @@ function openDetailDrawer(figureId, opener) {
         <footer class="mt-2 text-xs text-muted">${escapeHtml(f.name)}, ${escapeHtml(f.quoteSource)}</footer>
       </blockquote>` : f.quoteStatus === 'paraphrase' ? `<p>Paraphrase · ${escapeHtml(f.quote)} (${escapeHtml(f.quoteSource)})</p>` : ''}
 
-    <!-- Historical Context -->
-    <div class="space-y-1.5">
-      <h3 class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">Historical Context</h3>
-      <p class="text-sm text-muted leading-relaxed">${escapeHtml(f.context)}</p>
-    </div>
-
-    <!-- Dedicated Schedule Source Citation -->
-    <div id="daily-sources" tabindex="-1" class="p-4 bg-pure border border-rule space-y-1.5">
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-mono text-xs text-catWork">References · ${evidenceKind(f)}</span>
-      </div>
-      ${sourceBlockHtml}
+    <section id="daily-sources" tabindex="-1">
+      <h3>Sources · ${evidenceKind(f)}</h3>
+      <p>${sourceLink(f)}</p>
       <p class="text-[11px] text-muted pt-1.5 border-t border-rule/70 leading-relaxed">
         ${f.exclusion ? 'This is an illustration of a written account, excluded from behavioral statistics.' :
           'Only the intervals labeled “Reported window” have checked timing. Other references are reading leads. The schedule estimates the remaining hours except where marked unknown.'}
       </p>
-    </div>
-
-    <div id="daily-schedule" tabindex="-1" class="space-y-2 pb-6">
-      <h3 class="font-mono text-[11px] uppercase tracking-[0.12em] pb-2 border-b border-ink">Reconstructed day</h3>
-      <ul class="divide-y divide-rule">
-        ${hourlyRows}
-      </ul>
-    </div>
+    </section>
   `;
 
   if (opening) {
@@ -1026,12 +943,6 @@ const WIKI_TITLE_OVERRIDES = {
   'ursula-k-le-guin': 'Ursula K. Le Guin',
 };
 const portraitCache = new Map();
-
-function getInitials(name) {
-  const parts = String(name).trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 async function loadPortraitIntoDrawer(figure) {
   const wrap = document.getElementById('drawer-portrait-wrap');
@@ -1239,12 +1150,22 @@ function getScopedFigures() {
   return byScope(FIGURES, state.statsScope);
 }
 
+function findingRow(label, value) {
+  return `<div class="finding-row"><span>${label}</span><strong>${formatDuration(value)}</strong></div>`;
+}
+
 function describeWork(metrics) {
   return ['Writers', 'Science & Medicine'].map(name => {
     const group = metrics.filter(x => x.profession === name);
     if (!group.length) return '';
     const stats = workSummary(group);
-    return `<p><strong>${escapeHtml(name)}</strong> (n = ${stats.people}) · ${formatDuration(stats.daily)} per day · ${formatDuration(stats.longest)} longest session · ${formatDuration(stats.pooled)} per session (${stats.sessions} sessions).</p>${evidenceDetails(group)}`;
+    return `<div class="finding">
+      <p>${escapeHtml(name)} (${stats.people})</p>
+      ${findingRow('Per day', stats.daily)}
+      ${findingRow('Longest session', stats.longest)}
+      ${findingRow(`Per session (${stats.sessions})`, stats.pooled)}
+      ${evidenceDetails(group, 'Work', true)}
+    </div>`;
   }).join('');
 }
 
@@ -1294,18 +1215,14 @@ function renderStatisticsView() {
   const perFigure = scoped.map(analyzeFigureMetrics);
   el('stats-headline-finding').innerHTML = 'Medians by discipline. ' + describeWork(perFigure) +
     '<small>Daily and longest-session medians weight each person once. The last median pools sessions.</small>';
-  const chartColors = document.documentElement.dataset.theme === 'dark'
-    ? { ...purposes, Sleep: '#b3b3b3', Work: '#efefef', 'Other work': '#cccccc',
-        Exercise: '#969696', Leisure: '#676767', Meals: '#838383', Personal: '#757575' }
-    : purposes;
   const catDefs = [
-    { key: 'sleep', label: 'Sleep', color: chartColors['Sleep'] },
-    { key: 'work', label: 'Work Hours', color: chartColors['Work'] },
-    { key: 'exercise', label: 'Exercise', color: chartColors['Exercise'] },
-    { key: 'leisure', label: 'Leisure', color: chartColors['Leisure'] },
-    { key: 'meals', label: 'Meals', color: chartColors['Meals'] },
-    { key: 'personal', label: 'Personal', color: chartColors.Personal },
-    ...(state.workMode === 'craft' ? [{ key: 'other', label: 'Other work', color: chartColors['Other work'] }] : [])
+    { key: 'sleep', label: 'Sleep', color: purposes['Sleep'] },
+    { key: 'work', label: 'Work Hours', color: purposes['Work'] },
+    { key: 'exercise', label: 'Exercise', color: purposes['Exercise'] },
+    { key: 'leisure', label: 'Leisure', color: purposes['Leisure'] },
+    { key: 'meals', label: 'Meals', color: purposes['Meals'] },
+    { key: 'personal', label: 'Personal', color: purposes.Personal },
+    ...(state.workMode === 'craft' ? [{ key: 'other', label: 'Other work', color: purposes['Other work'] }] : [])
   ];
   const stripEl = document.getElementById('stats-summary-strip');
   const catStats = {};
@@ -1358,7 +1275,7 @@ function renderStatisticsView() {
         datasets: [{
           label: 'Figures',
           data: sleepBins.map(b => perFigure.filter(x => b.test(x.sleep)).length),
-          backgroundColor: chartColors['Sleep'],
+          backgroundColor: purposes['Sleep'],
           borderRadius: 0,
         }],
       },
@@ -1392,7 +1309,7 @@ function renderStatisticsView() {
         datasets: [{
           label: 'Figures',
           data: workBins.map(b => perFigure.filter(x => b.test(x.work)).length),
-          backgroundColor: chartColors['Work'],
+          backgroundColor: purposes['Work'],
           borderRadius: 0,
         }],
       },
@@ -1438,8 +1355,8 @@ function renderStatisticsView() {
         datasets: Object.keys(purposes).filter(k => catCurves[k].some(Boolean)).map(cat => ({
           label: cat === 'Work' ? 'Work Hours' : cat,
           data: catCurves[cat],
-          borderColor: chartColors[cat],
-          backgroundColor: chartColors[cat] + '18',
+          borderColor: purposes[cat],
+          backgroundColor: purposes[cat] + '18',
           borderWidth: cat === 'Work' || cat === 'Sleep' ? 2.2 : 1.5,
           pointRadius: 2,
           tension: 0.25,
@@ -1561,9 +1478,9 @@ function renderStatisticsView() {
       data: {
         labels: profStats.map(p => p.prof),
         datasets: [
-          { label: 'Work Hours', data: profStats.map(p => +p.work.toFixed(1)), backgroundColor: chartColors['Work'] },
-          { label: 'Sleep', data: profStats.map(p => +p.sleep.toFixed(1)), backgroundColor: chartColors['Sleep'] },
-          { label: 'Exercise', data: profStats.map(p => +p.exercise.toFixed(1)), backgroundColor: chartColors['Exercise'] },
+          { label: 'Work Hours', data: profStats.map(p => +p.work.toFixed(1)), backgroundColor: purposes['Work'] },
+          { label: 'Sleep', data: profStats.map(p => +p.sleep.toFixed(1)), backgroundColor: purposes['Sleep'] },
+          { label: 'Exercise', data: profStats.map(p => +p.exercise.toFixed(1)), backgroundColor: purposes['Exercise'] },
         ],
       },
       options: {
@@ -1599,9 +1516,9 @@ function renderStatisticsView() {
       data: {
         labels: eraStats.map(e => `${e.era} (${e.n})`),
         datasets: [
-          { label: 'Sleep', data: eraStats.map(e => e.n < 5 ? null : e.sleep), backgroundColor: chartColors['Sleep'] },
-          { label: 'Work Hours', data: eraStats.map(e => e.n < 5 ? null : e.work), backgroundColor: chartColors['Work'] },
-          { label: 'Exercise', data: eraStats.map(e => e.n < 5 ? null : e.exercise), backgroundColor: chartColors['Exercise'] },
+          { label: 'Sleep', data: eraStats.map(e => e.n < 5 ? null : e.sleep), backgroundColor: purposes['Sleep'] },
+          { label: 'Work Hours', data: eraStats.map(e => e.n < 5 ? null : e.work), backgroundColor: purposes['Work'] },
+          { label: 'Exercise', data: eraStats.map(e => e.n < 5 ? null : e.exercise), backgroundColor: purposes['Exercise'] },
         ],
       },
       options: {
@@ -1749,7 +1666,7 @@ function renderStatisticsView() {
       type: 'bar',
       data: {
         labels: blockLabels,
-        datasets: [{ label: 'Figures', data: blockData, backgroundColor: chartColors['Work'], borderRadius: 0 }],
+        datasets: [{ label: 'Figures', data: blockData, backgroundColor: purposes['Work'], borderRadius: 0 }],
       },
       options: {
         responsive: true,
@@ -1842,7 +1759,7 @@ function renderStatisticsView() {
       type: 'bar',
       data: {
         labels: bedBins.map(b => b.label),
-        datasets: [{ label: 'Figures', data: bedBins.map(b => perFigure.filter(x => b.test(x.bedtime)).length), backgroundColor: chartColors['Sleep'], borderRadius: 0 }],
+        datasets: [{ label: 'Figures', data: bedBins.map(b => perFigure.filter(x => b.test(x.bedtime)).length), backgroundColor: purposes['Sleep'], borderRadius: 0 }],
       },
       options: {
         responsive: true,
@@ -2014,27 +1931,28 @@ function initStats() {
 
   el('stat-avg-work').textContent = formatDuration(calcStats(metrics.map(f => f.work)).mean);
   el('stat-avg-sleep').textContent = formatDuration(calcStats(metrics.map(f => f.sleep)).mean);
-  el('kpi-scope').textContent = `Means across ${metrics.length} eligible reconstructions · ${modeName()}. Plans, satire and incomplete days excluded.`;
+  el('kpi-scope').textContent = `Based on ${metrics.length} reconstructed days, counting ${modeName()}. Excludes plans, satire and incomplete days.`;
   el('atlas-evidence').innerHTML = evidenceDetails(metrics);
   el('patterns-evidence').innerHTML = evidenceDetails(selected) + sensitivityPanel('clocked');
-  el('patterns-scope').textContent = `Original selection · ${selected.length} eligible reconstructions · ${modeName()}`;
-  const card = (title, lines) => `<article class="bg-pure p-5 space-y-3">
-    <h3 class="font-editorial text-2xl">${title}</h3><div class="space-y-2 analysis">${lines}</div>
-  </article>`;
+  el('patterns-scope').textContent = `Medians for the original selection of ${selected.length} eligible days`;
+  const card = (title, lines) => `<article class="analysis"><h4>${title}</h4>${lines}</article>`;
   function compareGroups(key, groups, measure) {
     return groups.map(name => {
       const group = selected.filter(x => x[key] === name);
       if (!group.length) return '';
       const value = calcStats(group.map(x => x[measure])).median;
-      return `<p>${escapeHtml(name)} (n = ${group.length}) · <strong>${formatDuration(value)}</strong></p>${evidenceDetails(group, measure === 'exercise' ? 'Exercise' : 'Work')}`;
+      return `<div class="finding">
+        ${findingRow(`${escapeHtml(name)} (${group.length})`, value)}
+        ${evidenceDetails(group, measure === 'exercise' ? 'Exercise' : 'Work', true)}
+      </div>`;
     }).join('');
   }
   const early = selected.filter(x => x.chronotype === 'Early Bird');
   el('homepage-findings-grid').innerHTML =
-    card('Median daily work and sessions', describeWork(selected)) +
-    card('Median daily work by chronotype', compareGroups('chronotype', CHRONOTYPES.slice(1), 'work') +
+    card('Work sessions', describeWork(selected)) +
+    card('Daily work by sleep pattern', compareGroups('chronotype', CHRONOTYPES.slice(1), 'work') +
       `<details><summary class="cursor-pointer underline">Compare early birds by field</summary>${describeWork(early)}</details>`) +
-    card('Median daily exercise', compareGroups('profession', PROFESSIONS.slice(1), 'exercise'));
+    card('Daily exercise by field', compareGroups('profession', PROFESSIONS.slice(1), 'exercise'));
 }
 
 function modeName() {
@@ -2141,6 +2059,9 @@ function bindEvents() {
   document.getElementById('toggle-overlay-btn').addEventListener('click', () => {
     state.userOverlayEnabled = !state.userOverlayEnabled;
     renderComparison();
+    if (state.userOverlayEnabled && el('user-overlay-controls').getBoundingClientRect().top > innerHeight - 180) {
+      el('toggle-overlay-btn').scrollIntoView({ block: 'start' });
+    }
   });
 
   for (const [key, id] of Object.entries(personalFields)) {
@@ -2350,10 +2271,6 @@ function bindReadingControls() {
     try { localStorage.setItem('theme', root.dataset.theme); } catch {}
     sync();
     if (state.activeView === 'stats') renderStatisticsView();
-  });
-  document.querySelector('a[href="#source-note"]').addEventListener('click', event => {
-    event.preventDefault();
-    el('source-note').focus();
   });
   el('jump-index').addEventListener('click', () => {
     if (state.activeView !== 'atlas') switchView('atlas');

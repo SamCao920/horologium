@@ -22,9 +22,6 @@
   <script>
     try {
       if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
-      const size = localStorage.getItem('hours-size');
-      if (['large', 'larger'].includes(size)) document.documentElement.dataset.size = size;
-      if (localStorage.getItem('hours-face') === 'sans') document.documentElement.dataset.face = 'sans';
     } catch {}
   </script>
   <link rel="stylesheet" href="assets/layout.css">
@@ -70,7 +67,6 @@
     .small-action:hover,.legend-btn:hover { border-color:#111111; }
     .legend-btn i,.key { width:.75rem; height:.75rem; display:inline-block; margin-right:.35rem; vertical-align:middle }
     .key { background-color:#18283e; }
-    .estimate { background-image:repeating-linear-gradient(125deg,transparent 0 5px,rgba(255,255,255,.28) 5px 7px) }
     .gap-block { background:#f8f6f1!important; border:1px dashed #aca598; }
     .guide[open] { flex-basis:100% }
     dialog { color:#111111; background:#f8f6f1; margin:auto; border:0; padding:0; }
@@ -131,48 +127,67 @@
       <button type="button" id="jump-index">Index</button>
       <button type="button" id="nav-stats-btn" data-switch-view="stats">Statistics</button>
     </nav>
-    <details class="reader" id="reader">
-      <summary aria-label="Reading settings" title="Reading settings">Aa</summary>
-      <div class="reader-panel">
-        <fieldset>
-          <legend>Text size</legend>
-          <label><input type="radio" name="size" value="normal" checked> Standard</label>
-          <label><input type="radio" name="size" value="large"> Large</label>
-          <label><input type="radio" name="size" value="larger"> Extra large</label>
-        </fieldset>
-        <fieldset>
-          <legend>Body text</legend>
-          <label><input type="radio" name="face" value="serif" checked> Serif</label>
-          <label><input type="radio" name="face" value="sans"> Sans serif</label>
-        </fieldset>
-        <button id="reader-done" type="button">Done</button>
-      </div>
-    </details>
     <button class="cw-mode" id="theme-toggle" type="button" aria-pressed="true" aria-label="Dark mode"></button>
   </header>
   <main id="top">
     <div id="atlas-view">
       <section class="frontispiece">
         <h1>How They Spent Their Day</h1>
-        <p>Maya Angelou wrote in a hotel room at 6:30 a.m. Charles Darwin started at eight, after a walk and breakfast.<sup><a href="#source-note" aria-label="Note on sources">1</a></sup> Compare <button type="button" class="index-link" id="browse-people"><span id="stat-total-figures"></span> daily routines</button> or add your own.</p>
-        <aside id="source-note" tabindex="-1"><sup>1</sup> Stripes mark estimated times. Select a name to see the sources.</aside>
+        <p>Compare <button type="button" class="index-link" id="browse-people"><span id="stat-total-figures"></span> daily routines</button>.</p>
       </section>
       <section id="comparison-section" aria-labelledby="comparison-heading">
         <div class="comparison-menu">
-          <h2 id="comparison-heading">Compare routines <small id="compare-count-badge"></small></h2>
+          <h2 id="comparison-heading">Daily schedules <small id="compare-count-badge"></small></h2>
           <div class="control-line">
             <select id="quick-compare-select" aria-label="Add or replace a person"></select>
-            <button id="toggle-overlay-btn" type="button" aria-pressed="false">My schedule</button>
             <button id="shuffle-compare-btn" type="button" title="Choose three contrasting routines">Shuffle</button>
             <button type="button" id="share-compare">Copy link</button>
-            <button type="button" id="clear-compare-btn">Clear</button>
           </div>
         </div>
       <div id="shared-note" hidden class="text-sm">Shared changes stay in this link.
         <button type="button" id="keep-comparison" class="small-action">Save this comparison and work mode</button>
         <button type="button" id="restore-comparison" class="small-action">Return to mine</button>
       </div>
-      <!-- Personal Schedule Overlay Controls -->
+        <div class="time-chart">
+          <div class="chart-key">
+            <div id="legend-bar" role="group" aria-label="Highlight an activity">
+              <button type="button" class="legend-btn" data-highlight-cat="Sleep"><i></i>Sleep</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Work"><i></i>Work</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Exercise"><i></i>Exercise</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Leisure"><i></i>Leisure</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Meals"><i></i>Meals</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Other work"><i></i>Other work</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Personal"><i></i>Personal</button>
+            </div>
+            <span id="live-clock-indicator"></span>
+          </div>
+          <div class="time-heading">
+            <span>Local time</span>
+            <div class="hour-ruler font-mono text-[10px] text-subtle select-none">
+              <span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span>
+            </div>
+          </div>
+
+        <!-- Stacked Rows -->
+        <div id="comparison-rows" class="divide-y divide-rule"></div>
+
+        <!-- Empty Comparison State -->
+        <div id="comparison-empty" class="hidden py-10 text-center">
+          <p class="font-editorial text-xl text-ink">Choose a routine to begin.</p>
+          <p class="text-xs text-muted mt-1">Select <span class="font-mono text-ink">+ Compare</span> on any entry below or choose from the picker above.</p>
+        </div>
+
+        <div class="chart-footer">
+          <div class="chart-caption">
+            <span><i class="key estimate"></i>Estimated time</span>
+            <span><i class="key gap-block"></i>Unknown</span>
+          </div>
+          <div class="control-line">
+            <button id="toggle-overlay-btn" type="button" aria-pressed="false">My schedule</button>
+            <button type="button" id="clear-compare-btn">Clear</button>
+          </div>
+        </div>
+        <!-- Personal Schedule Overlay Controls -->
       <div id="user-overlay-controls" class="hidden bg-pure border border-ink p-4 sm:p-5 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div class="flex flex-wrap items-end gap-4">
@@ -211,51 +226,7 @@
         <div id="user-overlap-summary" class="pt-3 border-t border-rule flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted"></div>
         <div id="match-list" class="analysis"></div>
       </div>
-        <div class="time-chart">
-          <div class="chart-key">
-            <div id="legend-bar" role="group" aria-label="Highlight an activity">
-              <button type="button" class="legend-btn" data-highlight-cat="Sleep"><i></i>Sleep</button>
-              <button type="button" class="legend-btn" data-highlight-cat="Work"><i></i>Work</button>
-              <button type="button" class="legend-btn" data-highlight-cat="Exercise"><i></i>Exercise</button>
-              <button type="button" class="legend-btn" data-highlight-cat="Leisure"><i></i>Leisure</button>
-              <button type="button" class="legend-btn" data-highlight-cat="Meals"><i></i>Meals</button>
-              <button type="button" class="legend-btn" data-highlight-cat="Other work"><i></i>Other work</button>
-              <button type="button" class="legend-btn" data-highlight-cat="Personal"><i></i>Personal</button>
-            </div>
-            <span id="live-clock-indicator"></span>
-          </div>
-        <!-- Hour Ruler -->
-        <div class="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2 md:gap-6 items-end pb-2.5 border-b border-rule">
-          <div class="hidden md:block text-subtle">Local time</div>
-          <div class="hour-ruler font-mono text-[10px] text-subtle select-none">
-            <span>00</span>
-            <span>03</span>
-            <span>06</span>
-            <span>09</span>
-            <span>12</span>
-            <span>15</span>
-            <span>18</span>
-            <span>21</span>
-            <span>24</span>
-          </div>
-        </div>
-
-        <!-- Stacked Rows -->
-        <div id="comparison-rows" class="divide-y divide-rule"></div>
-
-        <!-- Empty Comparison State -->
-        <div id="comparison-empty" class="hidden py-10 text-center">
-          <p class="font-editorial text-xl text-ink">Choose a routine to begin.</p>
-          <p class="text-xs text-muted mt-1">Select <span class="font-mono text-ink">+ Compare</span> on any entry below or choose from the picker above.</p>
-        </div>
-
-        <!-- Minimalist Inspector Readout Bar -->
-        <div id="timeline-inspector" aria-live="polite" class="mt-5 pt-4 border-t border-ink/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 text-muted font-mono text-[11px]">
-            <span class="w-1.5 h-1.5 bg-ink inline-block"></span>
-            <span>Select an interval to see its activity, timing and source.</span>
-          </div>
-        </div>
+        <div id="timeline-inspector" aria-live="polite"></div>
         <details id="at-time" class="time-list">
           <summary>Compare at a specific time</summary>
           <div class="time-controls">
@@ -273,11 +244,8 @@
             <option value="all">All professional work</option>
             <option value="craft">Primary craft only</option>
           </select></label>
-          <span><i class="key"></i>Reported</span>
-          <span><i class="key estimate"></i>Estimated</span>
-          <span><i class="key gap-block"></i>Unknown</span>
-                  <details class="guide"><summary class="cursor-pointer underline">How to read a day</summary>
-          <p class="max-w-3xl mt-2 leading-relaxed">A solid interval has a time or range in the linked account. A range uses one illustrative value. Hatching marks reconstructed times, including intervals with just one known boundary. A blank gap has no assigned activity. Select a block for its source and period.</p>
+          <details class="guide"><summary class="cursor-pointer underline">How to read a day</summary>
+            <p class="max-w-3xl mt-2 leading-relaxed">These schedules are reconstructions. A solid interval has a time or range in the linked account. A range uses one illustrative value. A striped lower edge marks reconstructed times, including intervals with just one known boundary. A blank gap has no assigned activity. Select a block for its source and period.</p>
           <p class="max-w-3xl mt-2 leading-relaxed">Primary craft isolates work in the person’s field. All professional work adds other duties such as a novelist’s day job. Mixed duties that cannot be separated stay in other work. The activity colors show one purpose per minute. Tags can describe a second activity.</p>
         </details>
         </div>
@@ -289,18 +257,16 @@
         </div>
     </section>
     <section id="homepage-findings" class="space-y-3">
-      <h2>Patterns in the archive</h2>
-      <p>Across the eligible days, people averaged <span id="stat-avg-work"></span> of work and <span id="stat-avg-sleep"></span> of sleep.</p>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2>Patterns in the archive</h2>
+        <button type="button" data-switch-view="stats" data-simple-event="switch_view" data-simple-event-view="stats" class="index-link">Full statistics &rarr;</button>
+      </div>
+      <p>On average, people spent <strong id="stat-avg-work"></strong> working and <strong id="stat-avg-sleep"></strong> sleeping.</p>
       <p id="kpi-scope" class="text-xs text-muted"></p>
       <div class="analysis" id="atlas-evidence"></div>
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-catWork" id="patterns-scope"></span>
-        <div class="flex items-center gap-4 font-mono text-[11px]">
-          <button type="button" data-switch-view="stats" data-simple-event="switch_view" data-simple-event-view="stats" class="text-ink hover:text-catWork underline decoration-rule hover:decoration-catWork transition-colors">Full Statistics &rarr;</button>
-        </div>
-      </div>
-      <p class="text-xs text-muted">The original selection keeps the archive’s former “Time-Anchored” group after exclusions. Its days include estimates. Daily totals and longest sessions count each person once. The per-session median pools all sessions.</p>
-      <div id="homepage-findings-grid" class="grid grid-cols-1 md:grid-cols-3 gap-px bg-rule border border-rule"></div>
+      <h3 id="patterns-scope"></h3>
+      <p class="text-xs text-muted">The original sample includes estimates. Daily totals and longest sessions count each person once. The per-session median counts every session.</p>
+      <div id="homepage-findings-grid"></div>
       <div class="analysis" id="patterns-evidence"></div>
     </section>
 
@@ -769,8 +735,8 @@
       <!-- Sticky Header -->
       <div class="px-6 py-5 border-b border-ink bg-paper flex items-start justify-between gap-4 shrink-0">
         <div>
-          <div id="drawer-eyebrow" class="font-mono text-[10px] uppercase tracking-[0.18em] text-catWork"></div>
           <h2 id="drawer-title" class="font-editorial text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-ink leading-tight mt-1"></h2>
+          <div id="drawer-eyebrow"></div>
           <p id="drawer-years" class="font-mono text-xs text-muted mt-1"></p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">

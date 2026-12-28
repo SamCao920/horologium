@@ -63,35 +63,12 @@ function bindMoment() {
   });
 }
 
-function bindReader() {
-  const reader = el('reader');
-  const root = document.documentElement;
-  const close = () => {
-    reader.open = false;
-    reader.querySelector('summary').focus({ preventScroll: true });
-  };
-  for (const input of reader.querySelectorAll('input')) {
-    if (root.dataset[input.name] === input.value) input.checked = true;
-    input.addEventListener('change', () => {
-      root.dataset[input.name] = input.value;
-      try { localStorage.setItem('hours-' + input.name, input.value); } catch {}
-    });
-  }
-  el('reader-done').addEventListener('click', close);
-  reader.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); close(); }
-  });
-  document.addEventListener('click', event => {
-    if (!reader.contains(event.target)) reader.open = false;
-  });
-  document.addEventListener('focusin', event => {
-    if (!reader.contains(event.target)) reader.open = false;
-  });
-}
-
 function bindAdditionalControls() {
-  bindReader();
   bindMoment();
+  window.matchMedia('(max-width: 767px)').addEventListener('change', () => {
+    const inspector = el('timeline-inspector');
+    if (el('comparison-rows').contains(inspector)) el('at-time').before(inspector);
+  });
   el('keep-comparison').addEventListener('click', () => {
     state.shared = false;
     persistState(true);
@@ -175,13 +152,15 @@ function renderTimeList(figures, personal) {
   </details>` : '';
 }
 
-function evidenceDetails(list, category = 'Work') {
+function evidenceDetails(list, category = 'Work', compact = false) {
   const { people, checked, total, percent } = activityEvidence(list, category);
   if (!total) return '';
   const label = `Reported timing covers ${formatDuration(checked)} of ${formatDuration(total)} ${category.toLowerCase()} (${percent}%)`;
-  if (!people.length) return `<p class="note">${label}</p>`;
+  const caption = compact ? `${percent}% of ${category.toLowerCase()} time reported` : label;
+  if (!people.length) return `<p class="note">${compact ? 'All times estimated' : label}</p>`;
   return `<details class="analysis">
-    <summary>${label}</summary>
+    <summary>${caption}</summary>
+    ${compact ? `<p class="note">${label}</p>` : ''}
     <p class="note">${people.length} of ${list.length} profiles contribute checked ${category.toLowerCase()} intervals. This measures what we have documented in the atlas. Other accounts may exist.</p>
     <div class="table-scroll mt-2" tabindex="0" role="region" aria-label="Reported ${category.toLowerCase()} intervals">
       ${people.map(({ f, reported }) => `<article class="py-2 border-t border-rule">${profileButton(f)}
@@ -321,7 +300,7 @@ function makeChart(canvas, config) {
   return { destroy() { destroyed = true; instance?.destroy(); } };
 }
 
-function inspectBlock(segment) {
+function inspectBlock(segment, inline = false) {
   if (!segment) return;
   const { avgIdx, inspectPerson, inspectIdx } = segment.dataset;
   if (avgIdx !== undefined) {
@@ -330,7 +309,25 @@ function inspectBlock(segment) {
   }
   const f = inspectPerson === '__user__' ? { name: 'Your schedule', schedule: buildUserScheduleBlocks() }
     : FIGURES.find(f => f.id === inspectPerson);
-  if (f?.schedule[inspectIdx]) updateInspector(f.name, f.schedule[inspectIdx], f.schedule);
+  if (!f?.schedule[inspectIdx]) return;
+  const inspector = el('timeline-inspector');
+  const track = segment.closest('.day-track');
+  if (track && window.matchMedia('(max-width: 767px)').matches) {
+    if (!inline && !track.contains(inspector)) return;
+    if (!track.contains(inspector)) {
+      const top = track.getBoundingClientRect().top;
+      track.append(inspector);
+      const shift = track.getBoundingClientRect().top - top;
+      if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
+    }
+  } else if (el('comparison-rows').contains(inspector)) {
+    el('at-time').before(inspector);
+  }
+  updateInspector(f.name, f.schedule[inspectIdx], f.schedule);
+  if (inline && track?.contains(inspector)) {
+    const top = inspector.getBoundingClientRect().top;
+    if (innerHeight - top < 160) track.scrollIntoView({ block: 'start' });
+  }
 }
 
 function clearTimeline(bar) {
@@ -350,28 +347,31 @@ function bindTimeline(bar, name) {
   bar.setAttribute('aria-valuemax', blocks.length);
   let current = 0;
   let hovering = null;
-  function select(index, inspect = true) {
+  function select(index, inspect = true, inline = false) {
     blocks[current].classList.remove('timeline-current');
     current = Math.max(0, Math.min(blocks.length - 1, index));
     blocks[current].classList.add('timeline-current');
     bar.setAttribute('aria-valuenow', current + 1);
     bar.setAttribute('aria-valuetext', blocks[current].title);
-    if (inspect) inspectBlock(blocks[current]);
+    if (inspect) inspectBlock(blocks[current], inline);
   }
   select(0, false);
-  bar.onfocus = () => select(current);
+  bar.onfocus = () => {
+    if (bar.matches(':focus-visible')) select(current, true, true);
+  };
   bar.onkeydown = e => {
     const keys = { ArrowLeft: current - 1, ArrowRight: current + 1, ArrowDown: current - 1,
       ArrowUp: current + 1, Home: 0, End: blocks.length - 1 };
     if (!Object.hasOwn(keys, e.key)) return;
     e.preventDefault();
-    select(keys[e.key]);
+    select(keys[e.key], true, true);
   };
   bar.onmouseleave = () => { hovering = null; };
   bar.onmousemove = bar.onclick = e => {
     const i = blocks.indexOf(e.target.closest('.timeline-segment'));
-    if (e.type === 'mousemove' && (i === hovering || bar.matches(':focus-visible'))) return;
+    if (e.type === 'mousemove' && (i === hovering || bar.matches(':focus-visible') ||
+        (bar.closest('.day-track') && window.matchMedia('(max-width: 767px)').matches))) return;
     hovering = i;
-    if (i >= 0) select(i);
+    if (i >= 0) select(i, true, e.type === 'click');
   };
 }

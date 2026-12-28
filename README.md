@@ -4,7 +4,7 @@
 
 ## Using the atlas
 
-- Use **Aa** to enlarge the text or choose a sans serif reading face. The archive starts in dark mode. The size, typeface and theme are stored locally when you select them.
+- Each name opens a day in chronological order, followed by background and sources. The archive starts in dark mode and remembers your theme locally.
 - Open **Compare at a specific time** to read what each person was doing at the same time on their own clock. Enter a time, step by half an hour or use **Now** for your local time. A missing activity stays unknown. This view can include your private schedule.
 - Try a search such as `Kafka insurance`. Words can match across a name and a routine. The index shows an excerpt for matches outside the name, including the start time for a matching activity. Enter opens the only result or moves focus to the first match. Escape clears the search.
 
@@ -17,7 +17,7 @@ The previous Pages address still serves the same deployment. Bookmarks and perso
 
 ## Reading the evidence
 
-Solid blocks indicate a clock window found in the linked account. A reported range can have multiple possible endpoints. The detail text explains the value used. Hatching indicates editorial timing. Gaps mark unknown activity. Timing coverage measures the duration of the solid blocks. It says nothing about how typical that particular day was.
+Solid blocks indicate a clock window found in the linked account. A reported range can have multiple possible endpoints. The detail text explains the value used. A striped lower edge indicates editorial timing. Gaps mark unknown activity. Timing coverage measures the duration of the solid blocks. It says nothing about how typical that particular day was.
 
 A reference may lead to an interview, a page or chapter in a specified edition, a bibliographic record, or a catalog search. The link label identifies what is available. A contents page locates the relevant entry. Only a checked passage supports a reported interval. Unverified quotations are hidden, and paraphrases are labeled.
 
