@@ -158,7 +158,7 @@ function workLabel(t) {
 
 function sourceLink(f) {
   const { citation, locator, url } = f.source;
-  return `${escapeHtml(citation)} · <a href="${escapeHtml(url)}" class="underline" target="_blank" rel="noopener noreferrer">${escapeHtml(locator)} ↗</a>`;
+  return `${escapeHtml(citation)} · <a href="${escapeHtml(url)}" class="underline" target="_blank" rel="noopener noreferrer">${escapeHtml(locator)}&#8239;↗&#xfe0e;</a>`;
 }
 
 function blockLabel(b, f) {
@@ -1303,7 +1303,7 @@ function renderStatisticsView() {
   // Common Chart.js styling
   const palette = getComputedStyle(document.documentElement);
   const ink = palette.getPropertyValue('--ink').trim();
-  const chartFont = { family: 'Cardo, Georgia, serif', size: 14 };
+  const chartFont = { family: palette.getPropertyValue('--data-font').trim(), size: 14 };
   const gridColor = palette.getPropertyValue('--hair').trim();
   const tickColor = palette.getPropertyValue('--grey').trim();
 

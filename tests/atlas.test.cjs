@@ -333,3 +333,21 @@ test('old Pages links and the custom domain open the same comparisons', () => {
   assert.ok(page.includes('<link rel="canonical" href="https://hours.fangyuancao.me/"'));
   assert.ok(page.includes('<meta property="og:url" content="https://hours.fangyuancao.me/"'));
 });
+
+test('the first paint is dark unless the reader saved light mode', () => {
+  const page = read('index.html');
+  const initial = page.match(/<html [^>]*data-theme="(\w+)"/)[1];
+  const head = page.split('<link rel="stylesheet"')[0];
+  const setup = Array.from(head.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1])
+    .find(code => code.includes("getItem('theme')"));
+  assert.equal(initial, 'dark');
+  for (const saved of [null, 'dark', 'light', 'invalid', 'blocked']) {
+    const dataset = { theme: initial };
+    const localStorage = { getItem(key) {
+      if (saved === 'blocked') throw Error('Storage blocked');
+      return key === 'theme' ? saved : null;
+    }};
+    require('node:vm').runInNewContext(setup, { localStorage, document: { documentElement: { dataset } } });
+    assert.equal(dataset.theme, saved === 'light' ? 'light' : 'dark');
+  }
+});

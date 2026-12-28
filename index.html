@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,12 +20,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preload" href="assets/cardo-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/cardo-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/paper.css">
   <script>
     try {
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
+  <link rel="stylesheet" href="assets/paper.css">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     if (window.tailwind) tailwind.config = {
@@ -114,9 +114,6 @@
     [hidden] { display:none!important }
     .analysis, .time-list, #directory-grid article, #comparison-rows [role=slider] { scroll-margin-top:8rem }
     [role=slider] { container-type:inline-size }
-    @container (max-width: 420px) {
-      .timeline-segment span:not(.tied) { font-size:8px; letter-spacing:0; padding:0 .08rem }
-    }
     .time-list summary, .analysis summary { cursor:pointer; padding:.5rem 0; text-decoration:underline; text-underline-offset:3px }
     .time-list summary { min-height:44px; padding:.75rem 0 }
     .time-list details, .analysis tr { border-bottom:1px solid #ddd7cc }
@@ -160,7 +157,7 @@
       <button type="button" id="jump-index">Index</button>
       <button type="button" id="nav-stats-btn" data-switch-view="stats">Statistics</button>
     </nav>
-    <button class="cw-mode" id="theme-toggle" type="button" aria-pressed="false" aria-label="Dark mode"></button>
+    <button class="cw-mode" id="theme-toggle" type="button" aria-pressed="true" aria-label="Dark mode"></button>
   </header>
   <main id="top">
     <div id="atlas-view">
@@ -239,7 +236,7 @@
         <!-- Hour Ruler -->
         <div class="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2 md:gap-6 items-end pb-2.5 border-b border-rule">
           <div class="hidden md:block text-subtle">Local time</div>
-          <div class="flex justify-between font-mono text-[10px] text-subtle select-none">
+          <div class="hour-ruler font-mono text-[10px] text-subtle select-none">
             <span>00</span>
             <span>03</span>
             <span>06</span>
@@ -502,7 +499,7 @@
 
         <!-- Synchronized 24-Hour Consensus Bar -->
         <div class="space-y-2">
-          <div class="flex justify-between font-mono text-[10px] text-subtle select-none">
+          <div class="hour-ruler font-mono text-[10px] text-subtle select-none">
             <span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span>
           </div>
           <div id="avg-sched-bar" class="relative h-12 bg-paperAlt flex overflow-hidden border border-rule"></div>
