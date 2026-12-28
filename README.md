@@ -1,6 +1,6 @@
-# Horologium
+# How They Spent Their Day
 
-[Open the atlas](https://horologium-9bi.pages.dev/) to compare reconstructed daily routines from five fields. Select a block to see its source, life period when known, and the basis for its timing. The archive is a nonrandom selection. Differences between groups are descriptive.
+[Open the atlas](https://hours.fangyuancao.me/) to compare reconstructed daily routines from five fields. Select a block to see its source, life period when known, and the basis for its timing. The archive is a nonrandom selection. Differences between groups are descriptive.
 
 ## Using the atlas
 
@@ -8,6 +8,8 @@
 - Search names, habits, verified quotations, source locators and activities without accents. Results load 24 at a time. Use the arrow keys on a timeline, or open the list of time blocks below it. Press `/` to focus search. In a profile, use the arrow keys to move within the list you opened and Escape to return.
 - Add your own schedule, optionally deduct lunch, and check net work before exporting. The closest routines compare overlap divided by combined time (the union), weighting work and sleep equally. Matching runs in the browser. Local storage keeps your settings, bookmarks and comparison, including an empty selection.
 - Preview a personal schedule, a profile or a composite day before downloading an iCalendar file. The default is a single calendar day. Optional repeats cover 7 or 30 days including the first day. Times are local to the calendar, with overnight blocks split at midnight. Unknown and unscheduled time stays free. Historical and composite events default to free. Personal events default to busy. Check “Work only” to limit the export to work under the current definition. “Reserve this time” controls availability. Each download uses new event IDs, so importing the same routine twice can create duplicates.
+
+The previous Pages address still serves the same deployment. Bookmarks and personal schedules are stored in the browser separately for each hostname. Comparison links use the custom domain and never contain a personal schedule.
 
 ## Reading the evidence
 
@@ -38,7 +40,7 @@ Work coverage divides reported work time by all modeled work time for that sampl
 
 ## Development
 
-Serve the repository root as static files with `python3 -m http.server 8000`. No build step is required. Tailwind CSS, Chart.js, fonts and optional portrait lookups use external services.
+Serve the repository root as static files with `python3 -m http.server 8000`. No build step is required. Tailwind CSS, Chart.js and optional portrait lookups use external services. The Cardo font files are hosted locally under the [SIL Open Font License](assets/OFL-Cardo.txt).
 
 - `index.html` defines the views and loads the scripts in order.
 - `data/*.js` contains readable records grouped by field. Times are decimal hours from 0 to 24. Each block starts where the previous block ends. Use `Unknown` for an explicit gap. Add `reported: true` only after checking the cited passage and recording its locator and period.

@@ -320,3 +320,16 @@ test('profiles and statistics keep the work definition and composite subgroup on
   assert.equal(savedView(profile, mine, false).workMode, 'craft');
   assert.equal(viewFromHash('#stats&group=oops', mine, [group], archive).avgSubgroup, 'all');
 });
+
+test('old Pages links and the custom domain open the same comparisons', () => {
+  const ids = ['charles-darwin', 'maya-angelou'];
+  const old = 'https://horologium-9bi.pages.dev/?wake=06:15#stats';
+  const expected = 'https://hours.fangyuancao.me/#compare=charles-darwin%2Cmaya-angelou&work=craft';
+  assert.equal(comparisonLink(old, ids, 'craft'), expected);
+  assert.equal(comparisonLink('https://hours.fangyuancao.me/', ids, 'craft'), expected);
+  assert.equal(viewFromHash(new URL(expected).hash, {}, [], archive).workMode, 'craft');
+  const page = read('index.html');
+  assert.ok(page.includes('<title>How They Spent Their Day</title>'));
+  assert.ok(page.includes('<link rel="canonical" href="https://hours.fangyuancao.me/"'));
+  assert.ok(page.includes('<meta property="og:url" content="https://hours.fangyuancao.me/"'));
+});

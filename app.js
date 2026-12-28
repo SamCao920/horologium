@@ -1,6 +1,10 @@
 'use strict';
 
 const CATEGORY_META = Object.fromEntries(Object.entries(purposes).map(([label, color]) => [label, { label, color }]));
+function activityInk(category) {
+  return ['Work', 'Sleep', 'Other work'].includes(category) ? '#fff' : '#111';
+}
+
 const el = id => document.getElementById(id);
 let FIGURES = [];
 let drawerOrigin;
@@ -116,7 +120,7 @@ function updateLiveClockLabel() {
   const el = document.getElementById('live-clock-indicator');
   if (!el) return;
   const now = new Date();
-  el.textContent = `NOW · ${formatHour(now.getHours() + now.getMinutes() / 60)}`;
+  el.textContent = `Now · ${formatHour(now.getHours() + now.getMinutes() / 60)}`;
 }
 
 // =========================================================================
@@ -135,7 +139,7 @@ function evidenceKind(f) {
 
 function coverage(f) {
   if (f.exclusion) return f.exclusion + ' · excluded from statistics';
-  return formatDuration(reportedHours(f)) + ' of 24h reported';
+  return reportedHours(f) ? formatDuration(reportedHours(f)) + ' reported' : 'Times estimated';
 }
 
 function timing(b, f) {
@@ -359,9 +363,9 @@ function renderComparison() {
   const available = FIGURES
     .filter(f => !state.compareIds.includes(f.id))
     .sort((a, b) => a.name.localeCompare(b.name));
-  quickSelect.innerHTML = `<option value="">+ Add figure…</option>` +
+  quickSelect.innerHTML = `<option value="">Add a person…</option>` +
     available.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} · ${escapeHtml(f.profession)}</option>`).join('');
-  if (state.compareIds.length === 3) quickSelect.options[0].textContent = 'Replace a figure…';
+  if (state.compareIds.length === 3) quickSelect.options[0].textContent = 'Replace a person…';
   el('share-compare').disabled = !state.compareIds.length;
   el('timeline-inspector').textContent = 'Select a time block to inspect its timing and source.';
   const userBlocks = state.userOverlayEnabled ? buildUserScheduleBlocks() : [];
@@ -385,17 +389,17 @@ function renderComparison() {
       const segmentsHtml = f.schedule.map((b, idx) => {
         const widthPct = ((b.end - b.start) / 24) * 100;
         const meta = CATEGORY_META[b.category];
-        const showLabel = widthPct >= 11;
+        const showLabel = widthPct >= 14;
         const dimCls = state.highlightedCategory && state.highlightedCategory !== b.category ? 'seg-dimmed' : '';
         return `
           <div aria-hidden="true"
             data-inspect-person="${escapeHtml(f.id)}"
             data-inspect-idx="${idx}"
             class="timeline-segment ${pattern(b)} ${dimCls} relative h-full border-r border-pure/45 last:border-r-0 flex items-center justify-center overflow-hidden cursor-pointer"
-            style="width:${widthPct}%; background-color:${meta.color};"
+            style="width:${widthPct}%; background-color:${meta.color};color:${activityInk(b.category)};"
           title="${escapeHtml(f.name)} · ${formatRange(b.start, b.end)} · ${escapeHtml(b.title)} · ${timing(b, f)}"
           >
-            ${showLabel ? `<span class="font-mono text-[9px] uppercase tracking-[0.08em] text-white/95 truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
+            ${showLabel ? `<span class="font-mono truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
           </div>
         `;
       }).join('');
@@ -437,17 +441,17 @@ function renderComparison() {
       const userSegs = userBlocks.map((b, idx) => {
         const widthPct = ((b.end - b.start) / 24) * 100;
         const meta = CATEGORY_META[b.category];
-        const showLabel = widthPct >= 11;
+        const showLabel = widthPct >= 14;
         const dimCls = state.highlightedCategory && state.highlightedCategory !== b.category ? 'seg-dimmed' : '';
         return `
           <div aria-hidden="true"
             data-inspect-person="__user__"
             data-inspect-idx="${idx}"
             class="timeline-segment ${dimCls} relative h-full border-r border-pure/50 last:border-r-0 flex items-center justify-center overflow-hidden cursor-pointer"
-            style="width:${widthPct}%; background-color:${meta.color};"
+            style="width:${widthPct}%; background-color:${meta.color};color:${activityInk(b.category)};"
             title="Your Schedule · ${escapeHtml(formatRange(b.start, b.end))} · ${escapeHtml(b.title)}"
           >
-            ${showLabel ? `<span class="font-mono text-[9px] uppercase tracking-[0.08em] text-white/95 truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
+            ${showLabel ? `<span class="font-mono truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
           </div>
         `;
       }).join('');
@@ -630,10 +634,9 @@ function renderDirectory() {
   }
 
   emptyEl.classList.add('hidden');
-  grid.innerHTML = filtered.slice(0, state.pageLimit).map((f, index) => {
+  grid.innerHTML = filtered.slice(0, state.pageLimit).map(f => {
     const totals = computeTotals(f.schedule);
     const isCompared = state.compareIds.includes(f.id);
-    const num = String(index + 1).padStart(3, '0');
 
     const isSaved = state.savedIds.has(f.id);
     const miniBar = f.schedule.map(b => {
@@ -643,102 +646,28 @@ function renderDirectory() {
       return `<div style="width:${w}%;background-color:${color};" class="h-full ${pattern(b)} ${dimCls} border-r border-paper/30 last:border-r-0 transition-opacity" title="${escapeHtml(formatRange(b.start, b.end))}: ${escapeHtml(b.title)}"></div>`;
     }).join('');
 
-    const habitsLine = f.habits.slice(0, 3).map(h =>
-      `<span class="font-mono text-[10px] text-muted">${escapeHtml(h)}</span>`
-    ).join('<span class="text-subtle">/</span>');
-
-    const sourceHtml = sourceLink(f);
-
-    const compareCls = isCompared
-      ? 'bg-ink text-paper border-ink'
-      : 'bg-transparent text-ink border-rule hover:border-ink';
-
     return `
-      <article class="group border-r border-b border-rule bg-paper hover:bg-pure p-5 sm:p-6 flex flex-col justify-between transition-colors">
+      <article>
         <div>
-          <!-- Micro Index Header -->
-          <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
-            <span>${num} &middot; ${escapeHtml(f.profession)}</span>
-            <span>${escapeHtml(sleepLabel(f))}</span>
-          </div>
-
-          <!-- Serif Name & Lifespan -->
-          <div class="mt-2.5 flex items-baseline justify-between gap-2">
-            <button type="button" data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}" class="font-editorial text-2xl font-normal tracking-[-0.015em] text-ink group-hover:text-catWork transition-colors text-left leading-tight">
-              ${escapeHtml(f.name)}
-            </button>
-            <span class="font-mono text-[10px] text-subtle shrink-0">${escapeHtml(f.years)}</span>
-          </div>
-
-          <!-- Razor-Sharp 24h Ribbon -->
-          <div class="mt-4 cursor-pointer" data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}">
-            <div class="h-2.5 w-full flex overflow-hidden">
-              ${miniBar}
-            </div>
-            <div class="flex justify-between items-center font-mono text-[9px] text-subtle mt-1.5">
-              <span>00</span>
-              <span>06</span>
-              <span>12</span>
-              <span>18</span>
-              <span>24</span>
-            </div>
-          </div>
-
-          <!-- Bio -->
-          <p class="mt-3 text-xs text-muted leading-relaxed line-clamp-2">${escapeHtml(f.bio)}</p>
-
-          <!-- Habits & Work/Sleep Readout -->
-          <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-            ${habitsLine}
-          <span class="ml-auto font-mono text-[10px] text-ink">${workLabel(totals)} · ${formatDuration(totals.Sleep)} sleep</span>
-          </div>
-
-          <!-- Schedule Source Citation -->
-          <div class="mt-3.5 pt-3 border-t border-rule/70 text-[11px] leading-snug">
-          <span class="font-mono text-[10px] text-muted block mb-1">${coverage(f)}</span>
-            ${sourceHtml}
-          </div>
+          <button type="button" class="routine-name" data-open-detail="${f.id}">${escapeHtml(f.name)}</button>
+          <p>${escapeHtml(f.years)} · ${escapeHtml(f.profession)}</p>
         </div>
-
-        <!-- Minimalist Action Bar -->
-        <div class="mt-4 pt-3.5 border-t border-rule flex items-center justify-between gap-2">
-          <button
-            type="button"
-            data-open-detail="${escapeHtml(f.id)}" data-simple-event="open_figure" data-simple-event-discipline="${escapeHtml(f.profession)}"
-            class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:text-catWork transition-colors"
-          >
-            Inspect &rarr;
-          </button>
-
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              data-toggle-save="${escapeHtml(f.id)}"
-              title="${isSaved ? 'Remove bookmark' : 'Save routine'}"
-              aria-label="${isSaved ? 'Remove bookmark' : 'Save routine'}"
-              class="font-mono text-xs px-2 py-1 border transition-colors ${isSaved ? 'border-catLeisure text-catLeisure bg-catLeisure/10' : 'border-rule text-subtle hover:border-ink hover:text-ink'}"
-            >
-              ${isSaved ? '★' : '☆'}
-            </button>
-            <button
-              type="button"
-              data-download-ics="${escapeHtml(f.id)}"
-              title="Calendar (.ics)"
-              class="font-mono text-[10px] uppercase tracking-[0.1em] px-2 py-1 border border-rule text-muted hover:border-ink hover:text-ink transition-colors"
-            >
-              .ICS
-            </button>
-            <button
-              type="button"
-              data-toggle-compare="${escapeHtml(f.id)}"
-              class="font-mono text-[10px] uppercase tracking-[0.1em] px-2.5 py-1 border transition-colors ${compareCls}"
-            >
-              ${isCompared ? '✓ Stacked' : '+ Compare'}
-            </button>
-          </div>
+        <div>
+          <div class="h-2.5 flex overflow-hidden mb-2" aria-hidden="true">${miniBar}</div>
+          <p>${workLabel(totals)} · ${formatDuration(totals.Sleep)} sleep</p>
         </div>
-      </article>
-    `;
+        <div class="actions">
+          <button type="button" data-toggle-save="${f.id}" aria-pressed="${isSaved}">${isSaved ? 'Saved' : 'Save'}</button>
+          <button type="button" data-download-ics="${f.id}" aria-label="Download .ics for ${escapeHtml(f.name)}">.ics</button>
+          <button type="button" data-toggle-compare="${f.id}" aria-pressed="${isCompared}">${isCompared ? 'Remove' : 'Compare'}</button>
+        </div>
+        <details>
+          <summary>${escapeHtml(sleepLabel(f))} · ${coverage(f)}</summary>
+          <p>${escapeHtml(f.bio)}</p>
+          <p>${f.habits.map(escapeHtml).join(' · ')}</p>
+          <p>${sourceLink(f)}</p>
+        </details>
+      </article>`;
   }).join('');
 }
 
@@ -786,7 +715,7 @@ function openDetailDrawer(figureId, opener) {
       <div class="p-3 bg-pure">
         <div class="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-subtle">
           <span class="w-2 h-2 inline-block" style="background-color:${color}"></span>
-          <span>${cat === 'Work' ? 'Work Hrs' : cat}</span>
+          <span>${cat === 'Work' ? 'Work' : cat}</span>
         </div>
         <div class="mt-1.5 font-editorial text-xl text-ink">${formatDuration(hrs)} <span class="font-mono text-[10px] text-subtle">${pct}%</span></div>
       </div>
@@ -953,7 +882,7 @@ function toggleCompare(figureId) {
       return;
     }
     state.compareIds.push(figureId);
-    if (fig) showToast(`Stacked ${fig.name} onto timeline.`);
+    if (fig) showToast(`Added ${fig.name} to the comparison.`);
   }
   persistState();
   renderComparison();
@@ -995,7 +924,7 @@ function shuffleThreeContrasting() {
   persistState();
   renderComparison();
   renderDirectory();
-  showToast('Stacked 3 contrasting routines.');
+  showToast('Selected three contrasting routines.');
 }
 
 function applyCuratedTrio(key) {
@@ -1129,14 +1058,15 @@ function switchView(view) {
   state.activeView = view === 'stats' ? 'stats' : 'atlas';
   const atlasEl = document.getElementById('atlas-view');
   const statsEl = document.getElementById('stats-view');
-  const activeCls = 'font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-ink text-paper border border-ink transition-colors';
-  const idleCls = 'font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-transparent text-muted border border-transparent hover:border-rule hover:text-ink transition-colors';
 
   atlasEl.classList.toggle('hidden', state.activeView !== 'atlas');
   statsEl.classList.toggle('hidden', state.activeView !== 'stats');
 
-  document.getElementById('nav-atlas-btn').className = state.activeView === 'atlas' ? activeCls : idleCls;
-  document.getElementById('nav-stats-btn').className = state.activeView === 'stats' ? activeCls : idleCls;
+  for (const id of ['atlas', 'stats']) {
+    const button = el('nav-' + id + '-btn');
+    if (state.activeView === id) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
 
   syncRoute();
   if (state.activeView === 'stats') renderStatisticsView();
@@ -1222,17 +1152,17 @@ function renderAverageSchedule(scoped) {
     const w = ((b.end - b.start) / 24) * 100;
     const color = CATEGORY_META[b.category].color;
     const disp = b.category;
-    const showLabel = w >= 10;
+    const showLabel = w >= 13;
     return `
       <div aria-hidden="true"
         data-avg-idx="${idx}"
         class="timeline-segment relative h-full border-r border-pure/45 last:border-r-0 flex flex-col items-center justify-center overflow-hidden cursor-pointer"
-        style="width:${w}%; background-color:${color};"
+        style="width:${w}%; background-color:${color};color:${activityInk(b.category)};"
         title="${escapeHtml(compositeText(b))}"
       >
         ${tieMarks(b)}
-        ${showLabel ? `<span class="font-mono text-[9px] uppercase tracking-[0.08em] text-white/95 truncate px-1 pointer-events-none">${escapeHtml(disp)}</span>` : ''}
-        ${w >= 17 ? `<span class="font-mono text-[8px] text-white/75 pointer-events-none">${b.pct}% avg</span>` : ''}
+        ${showLabel ? `<span class="font-mono truncate px-1 pointer-events-none">${escapeHtml(disp)}</span>` : ''}
+        ${w >= 17 ? `<span class="font-mono pointer-events-none">${b.pct}% avg</span>` : ''}
       </div>
     `;
   }).join('') + `<div class="pointer-events-none absolute inset-0 grid grid-cols-8">${Array(8).fill('<div class="border-r border-white/20 last:border-r-0"></div>').join('')}</div>`;
@@ -1267,8 +1197,8 @@ function downloadCompositeICS() {
     id: `average-${slug}`,
     name: `Majority intervals · ${lastCompositeLabel}`,
     profession: 'Composite Schedule',
-    era: 'Horologium Archive',
-    source: { citation: `Horologium · ${lastCompositeLabel} · ${modeName()}` },
+    era: 'How They Spent Their Day Archive',
+    source: { citation: `How They Spent Their Day · ${lastCompositeLabel} · ${modeName()}` },
     schedule: consensusSchedule(lastCompositeBlocks, getAverageSubgroupFigures(getScopedFigures()).list),
   };
   previewCalendar(obj);
@@ -1294,7 +1224,7 @@ function profileButton(f) {
 function renderStatisticsView() {
   const scoped = getScopedFigures();
   const N = scoped.length || 1;
-  document.getElementById('stats-sample-n').textContent = String(scoped.length);
+
 
   // Sync scope button styles
   document.querySelectorAll('.stats-scope-btn').forEach(btn => {
@@ -1333,14 +1263,18 @@ function renderStatisticsView() {
   const perFigure = scoped.map(analyzeFigureMetrics);
   el('stats-headline-finding').innerHTML = 'Medians by discipline. ' + describeWork(perFigure) +
     '<small>Daily and longest-session medians weight each person once. The last median pools sessions.</small>';
+  const chartColors = document.documentElement.dataset.theme === 'dark'
+    ? { ...purposes, Sleep: '#b3b3b3', Work: '#efefef', 'Other work': '#cccccc',
+        Exercise: '#969696', Leisure: '#676767', Meals: '#838383', Personal: '#757575' }
+    : purposes;
   const catDefs = [
-    { key: 'sleep', label: 'Sleep', color: CATEGORY_META['Sleep'].color },
-    { key: 'work', label: 'Work Hours', color: CATEGORY_META['Work'].color },
-    { key: 'exercise', label: 'Exercise', color: CATEGORY_META['Exercise'].color },
-    { key: 'leisure', label: 'Leisure', color: CATEGORY_META['Leisure'].color },
-    { key: 'meals', label: 'Meals', color: CATEGORY_META['Meals'].color },
-    { key: 'personal', label: 'Personal', color: purposes.Personal },
-    ...(state.workMode === 'craft' ? [{ key: 'other', label: 'Other work', color: purposes['Other work'] }] : [])
+    { key: 'sleep', label: 'Sleep', color: chartColors['Sleep'] },
+    { key: 'work', label: 'Work Hours', color: chartColors['Work'] },
+    { key: 'exercise', label: 'Exercise', color: chartColors['Exercise'] },
+    { key: 'leisure', label: 'Leisure', color: chartColors['Leisure'] },
+    { key: 'meals', label: 'Meals', color: chartColors['Meals'] },
+    { key: 'personal', label: 'Personal', color: chartColors.Personal },
+    ...(state.workMode === 'craft' ? [{ key: 'other', label: 'Other work', color: chartColors['Other work'] }] : [])
   ];
   const stripEl = document.getElementById('stats-summary-strip');
   const catStats = {};
@@ -1367,9 +1301,11 @@ function renderStatisticsView() {
   document.getElementById('stats-work-callout').textContent = `Mean ${catStats.work.mean.toFixed(1)}h · Median ${catStats.work.median.toFixed(1)}h`;
 
   // Common Chart.js styling
-  const monoFont = { family: 'JetBrains Mono, monospace', size: 10 };
-  const gridColor = '#ECE6DC';
-  const tickColor = '#635E57';
+  const palette = getComputedStyle(document.documentElement);
+  const ink = palette.getPropertyValue('--ink').trim();
+  const chartFont = { family: 'Cardo, Georgia, serif', size: 14 };
+  const gridColor = palette.getPropertyValue('--hair').trim();
+  const tickColor = palette.getPropertyValue('--grey').trim();
 
 
   // 2. Sleep Distribution Histogram
@@ -1391,7 +1327,7 @@ function renderStatisticsView() {
         datasets: [{
           label: 'Figures',
           data: sleepBins.map(b => perFigure.filter(x => b.test(x.sleep)).length),
-          backgroundColor: CATEGORY_META['Sleep'].color,
+          backgroundColor: chartColors['Sleep'],
           borderRadius: 0,
         }],
       },
@@ -1400,8 +1336,8 @@ function renderStatisticsView() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1425,7 +1361,7 @@ function renderStatisticsView() {
         datasets: [{
           label: 'Figures',
           data: workBins.map(b => perFigure.filter(x => b.test(x.work)).length),
-          backgroundColor: CATEGORY_META['Work'].color,
+          backgroundColor: chartColors['Work'],
           borderRadius: 0,
         }],
       },
@@ -1434,8 +1370,8 @@ function renderStatisticsView() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1471,8 +1407,8 @@ function renderStatisticsView() {
         datasets: Object.keys(purposes).filter(k => catCurves[k].some(Boolean)).map(cat => ({
           label: cat === 'Work' ? 'Work Hours' : cat,
           data: catCurves[cat],
-          borderColor: CATEGORY_META[cat].color,
-          backgroundColor: CATEGORY_META[cat].color + '18',
+          borderColor: chartColors[cat],
+          backgroundColor: chartColors[cat] + '18',
           borderWidth: cat === 'Work' || cat === 'Sleep' ? 2.2 : 1.5,
           pointRadius: 2,
           tension: 0.25,
@@ -1484,12 +1420,12 @@ function renderStatisticsView() {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { position: 'top', labels: { font: monoFont, boxWidth: 10, color: '#111110' } },
+          legend: { position: 'top', labels: { font: chartFont, boxWidth: 10, color: ink } },
           tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%` } },
         },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor, callback: v => v + '%' } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor, callback: v => v + '%' } },
         },
       },
     });
@@ -1501,9 +1437,9 @@ function renderStatisticsView() {
   {
     destroyChart('scatter');
     const chronoColors = {
-      'Early Bird': '#1D684E',
-      'Night Owl': '#C83E2B',
-      'Unclassified': '#18283E',
+      'Early Bird': '#848484',
+      'Night Owl': '#585858',
+      'Unclassified': '#adadad',
     };
     statsCharts.scatter = makeChart(document.getElementById('chart-scatter'), {
       type: 'scatter',
@@ -1520,7 +1456,7 @@ function renderStatisticsView() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'top', labels: { font: monoFont, boxWidth: 8, color: '#111110' } },
+          legend: { position: 'top', labels: { font: chartFont, boxWidth: 8, color: ink } },
           tooltip: {
             callbacks: {
               label: ctx => `${ctx.raw.name}: ${ctx.raw.x}h sleep, ${ctx.raw.y}h work`,
@@ -1528,8 +1464,8 @@ function renderStatisticsView() {
           },
         },
         scales: {
-          x: { title: { display: true, text: 'Sleep (hrs)', font: monoFont, color: tickColor }, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
-          y: { title: { display: true, text: 'Work Hours (hrs)', font: monoFont, color: tickColor }, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { title: { display: true, text: 'Sleep (hrs)', font: chartFont, color: tickColor }, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
+          y: { title: { display: true, text: 'Work Hours (hrs)', font: chartFont, color: tickColor }, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1556,7 +1492,7 @@ function renderStatisticsView() {
         datasets: [{
           label: 'Figures',
           data: wakeBuckets.map(b => perFigure.filter(x => b.test(x.wake)).length),
-          backgroundColor: '#111110',
+          backgroundColor: ink,
           borderRadius: 0,
         }],
       },
@@ -1565,8 +1501,8 @@ function renderStatisticsView() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1594,18 +1530,18 @@ function renderStatisticsView() {
       data: {
         labels: profStats.map(p => p.prof),
         datasets: [
-          { label: 'Work Hours', data: profStats.map(p => +p.work.toFixed(1)), backgroundColor: CATEGORY_META['Work'].color },
-          { label: 'Sleep', data: profStats.map(p => +p.sleep.toFixed(1)), backgroundColor: CATEGORY_META['Sleep'].color },
-          { label: 'Exercise', data: profStats.map(p => +p.exercise.toFixed(1)), backgroundColor: CATEGORY_META['Exercise'].color },
+          { label: 'Work Hours', data: profStats.map(p => +p.work.toFixed(1)), backgroundColor: chartColors['Work'] },
+          { label: 'Sleep', data: profStats.map(p => +p.sleep.toFixed(1)), backgroundColor: chartColors['Sleep'] },
+          { label: 'Exercise', data: profStats.map(p => +p.exercise.toFixed(1)), backgroundColor: chartColors['Exercise'] },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'top', labels: { font: monoFont, boxWidth: 10, color: '#111110' } } },
+        plugins: { legend: { position: 'top', labels: { font: chartFont, boxWidth: 10, color: ink } } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1632,18 +1568,18 @@ function renderStatisticsView() {
       data: {
         labels: eraStats.map(e => `${e.era} (${e.n})`),
         datasets: [
-          { label: 'Sleep', data: eraStats.map(e => e.n < 5 ? null : e.sleep), backgroundColor: CATEGORY_META['Sleep'].color },
-          { label: 'Work Hours', data: eraStats.map(e => e.n < 5 ? null : e.work), backgroundColor: CATEGORY_META['Work'].color },
-          { label: 'Exercise', data: eraStats.map(e => e.n < 5 ? null : e.exercise), backgroundColor: CATEGORY_META['Exercise'].color },
+          { label: 'Sleep', data: eraStats.map(e => e.n < 5 ? null : e.sleep), backgroundColor: chartColors['Sleep'] },
+          { label: 'Work Hours', data: eraStats.map(e => e.n < 5 ? null : e.work), backgroundColor: chartColors['Work'] },
+          { label: 'Exercise', data: eraStats.map(e => e.n < 5 ? null : e.exercise), backgroundColor: chartColors['Exercise'] },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'top', labels: { font: monoFont, boxWidth: 10, color: '#111110' } } },
+        plugins: { legend: { position: 'top', labels: { font: chartFont, boxWidth: 10, color: ink } } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1703,7 +1639,7 @@ function renderStatisticsView() {
         datasets: [{
           label: 'Figures',
           data: habitCounts.map(h => h.count),
-          backgroundColor: '#111110',
+          backgroundColor: ink,
           borderRadius: 0,
         }],
       },
@@ -1713,8 +1649,8 @@ function renderStatisticsView() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
-          y: { grid: { display: false }, ticks: { font: monoFont, color: '#111110' } },
+          x: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
+          y: { grid: { display: false }, ticks: { font: chartFont, color: ink } },
         },
       },
     });
@@ -1782,15 +1718,15 @@ function renderStatisticsView() {
       type: 'bar',
       data: {
         labels: blockLabels,
-        datasets: [{ label: 'Figures', data: blockData, backgroundColor: CATEGORY_META['Work'].color, borderRadius: 0 }],
+        datasets: [{ label: 'Figures', data: blockData, backgroundColor: chartColors['Work'], borderRadius: 0 }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1814,15 +1750,15 @@ function renderStatisticsView() {
       type: 'bar',
       data: {
         labels: fwBuckets.map(b => b.label),
-        datasets: [{ label: 'Figures', data: fwBuckets.map(b => perFigure.filter(x => b.test(x.firstWork)).length), backgroundColor: '#111110', borderRadius: 0 }],
+        datasets: [{ label: 'Figures', data: fwBuckets.map(b => perFigure.filter(x => b.test(x.firstWork)).length), backgroundColor: ink, borderRadius: 0 }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1844,15 +1780,15 @@ function renderStatisticsView() {
       type: 'bar',
       data: {
         labels: ratioBins.map(b => b.label),
-        datasets: [{ label: 'Figures', data: ratioBins.map(b => perFigure.filter(x => b.test(x.workSleepRatio)).length), backgroundColor: '#7A475D', borderRadius: 0 }],
+        datasets: [{ label: 'Figures', data: ratioBins.map(b => perFigure.filter(x => b.test(x.workSleepRatio)).length), backgroundColor: ink, borderRadius: 0 }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -1875,15 +1811,15 @@ function renderStatisticsView() {
       type: 'bar',
       data: {
         labels: bedBins.map(b => b.label),
-        datasets: [{ label: 'Figures', data: bedBins.map(b => perFigure.filter(x => b.test(x.bedtime)).length), backgroundColor: CATEGORY_META['Sleep'].color, borderRadius: 0 }],
+        datasets: [{ label: 'Figures', data: bedBins.map(b => perFigure.filter(x => b.test(x.bedtime)).length), backgroundColor: chartColors['Sleep'], borderRadius: 0 }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { font: monoFont, color: tickColor } },
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: monoFont, color: tickColor } },
+          x: { grid: { display: false }, ticks: { font: chartFont, color: tickColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: chartFont, color: tickColor } },
         },
       },
     });
@@ -2044,7 +1980,7 @@ function initStats() {
   const count = FIGURES.length;
   document.querySelectorAll('[data-count]').forEach(span => span.textContent = count);
   el('stat-total-figures').textContent = count;
-  el('stat-kpi-count').textContent = count;
+
   el('stat-avg-work').textContent = formatDuration(calcStats(metrics.map(f => f.work)).mean);
   el('stat-avg-sleep').textContent = formatDuration(calcStats(metrics.map(f => f.sleep)).mean);
   el('kpi-scope').textContent = `Means across ${metrics.length} eligible reconstructions · ${modeName()}. Plans, satire and incomplete days excluded.`;
@@ -2349,6 +2285,33 @@ function bindEvents() {
 
 
 }
+
+function bindReadingControls() {
+  const mode = el('theme-toggle');
+  const sync = () => mode.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+  sync();
+  mode.addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    sync();
+    if (state.activeView === 'stats') renderStatisticsView();
+  });
+  document.querySelector('a[href="#source-note"]').addEventListener('click', event => {
+    event.preventDefault();
+    el('source-note').focus();
+  });
+  el('jump-index').addEventListener('click', () => {
+    if (state.activeView !== 'atlas') switchView('atlas');
+    el('directory-section').scrollIntoView();
+    el('search-input').focus({ preventScroll: true });
+  });
+  document.querySelectorAll('[data-highlight-cat]').forEach(button => {
+    button.querySelector('i').style.backgroundColor = purposes[button.dataset.highlightCat];
+  });
+}
+
+bindReadingControls();
 
 loadPersistedState();
 preferences = savedView(state, null, true);

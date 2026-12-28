@@ -2,14 +2,14 @@
 
 const archive = [];
 const purposes = {
-  Sleep: '#18283E',
-  Work: '#C83E2B',
-  'Other work': '#88554a',
-  Exercise: '#1D684E',
-  Leisure: '#D49A2A',
-  Meals: '#7A475D',
-  Personal: '#587286',
-  Unknown: '#d8d4cd'
+  Sleep: '#515151',
+  Work: '#161616',
+  'Other work': '#414141',
+  Exercise: '#959595',
+  Leisure: '#e5e5e5',
+  Meals: '#b8b8b8',
+  Personal: '#cfcfcf',
+  Unknown: '#fafafa'
 };
 
 function normalizeSearch(value) {
@@ -163,6 +163,7 @@ function cleanIds(values, list, limit = Infinity) {
 
 function comparisonLink(url, ids, mode) {
   const target = new URL(url);
+  if (target.hostname === 'horologium-9bi.pages.dev') target.hostname = 'hours.fangyuancao.me';
   target.search = '';
   target.hash = new URLSearchParams({ compare: ids.join(','), work: mode });
   return target.href;
@@ -222,7 +223,7 @@ function generateICS(figure, date, count = 1, options = {}) {
   const clock = h => new Date(base.getTime() + Math.round(h * 60) * 60000)
     .toISOString().slice(0, 19).replace(/[-:]/g, '');
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z';
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Horologium//Daily Routines//EN',
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//How They Spent Their Day//Daily Routines//EN',
     'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + icsEscape(figure.name)];
   const { blocks, busy } = calendarPreview(figure, options);
   if (!blocks.length) throw Error('No matching events to export.');

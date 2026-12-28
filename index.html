@@ -3,70 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HOROLOGIUM</title>
-  <meta name="description" content="An archive of reconstructed 24-hour routines of writers, scientists, philosophers and leaders, with statistics on sleep, work and habits. By Fangyuan Cao." />
+  <title>How They Spent Their Day</title>
+  <meta name="description" content="Compare the daily routines of 250 writers, scientists, artists, thinkers and leaders. A collection by Sam Cao." />
   <meta name="author" content="Fangyuan Cao" />
-  <link rel="canonical" href="https://horologium-9bi.pages.dev/" />
+  <link rel="canonical" href="https://hours.fangyuancao.me/" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Horologium" />
-  <meta property="og:title" content="Horologium: daily routines across history" />
-  <meta property="og:description" content="An archive of reconstructed 24-hour routines of writers, scientists, philosophers and leaders, with statistics on sleep, work and habits. By Fangyuan Cao." />
-  <meta property="og:url" content="https://horologium-9bi.pages.dev/" />
+  <meta property="og:site_name" content="How They Spent Their Day" />
+  <meta property="og:title" content="How They Spent Their Day" />
+  <meta property="og:description" content="Compare the daily routines of 250 writers, scientists, artists, thinkers and leaders. A collection by Sam Cao." />
+  <meta property="og:url" content="https://hours.fangyuancao.me/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Horologium: daily routines across history" />
-  <meta name="twitter:description" content="An archive of reconstructed 24-hour routines of writers, scientists, philosophers and leaders, with statistics on sleep, work and habits. By Fangyuan Cao." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111110'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23F8F6F1' stroke-width='2.5'/%3E%3Cpath d='M32 10 A22 22 0 0 1 54 32' fill='none' stroke='%23C83E2B' stroke-width='5'/%3E%3Cpath d='M10 32 A22 22 0 0 1 32 10' fill='none' stroke='%2318283E' stroke-width='5'/%3E%3Cline x1='32' y1='32' x2='32' y2='16' stroke='%23F8F6F1' stroke-width='2.5' stroke-linecap='square'/%3E%3Cline x1='32' y1='32' x2='44' y2='32' stroke='%23C83E2B' stroke-width='2.5' stroke-linecap='square'/%3E%3Ccircle cx='32' cy='32' r='2.8' fill='%23F8F6F1'/%3E%3C/svg%3E" />
+  <meta name="twitter:title" content="How They Spent Their Day" />
+  <meta name="twitter:description" content="Compare the daily routines of 250 writers, scientists, artists, thinkers and leaders. A collection by Sam Cao." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <script>window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments);window.sa_event.q?window.sa_event.q.push(a):window.sa_event.q=[a]};</script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/cardo-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/cardo-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/paper.css">
+  <script>
+    try {
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     if (window.tailwind) tailwind.config = {
       theme: {
         extend: {
           colors: {
-            paper: '#F8F6F1',
-            paperAlt: '#F1EDE4',
+            paper: '#ffffff',
+            paperAlt: '#f5f5f5',
             pure: '#FFFFFF',
-            ink: '#111110',
-            muted: '#635E57',
-            subtle: '#675F55',
-            rule: '#DDD7CC',
-            ruleStrong: '#111110',
-            catSleep: '#18283E',
-            catWork: '#B53523',
-            catExercise: '#1D684E',
-            catLeisure: '#D49A2A',
-            catMeals: '#7A475D',
+            ink: '#111111',
+            muted: '#666666',
+            subtle: '#666666',
+            rule: '#dcdcdc',
+            ruleStrong: '#111111',
+            catSleep: '#515151',
+            catWork: '#111111',
+            catExercise: '#959595',
+            catLeisure: '#e5e5e5',
+            catMeals: '#b8b8b8',
           },
           fontFamily: {
-            serif: ['Newsreader', 'Georgia', 'serif'],
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+            serif: ['Cardo', 'Georgia', 'serif'],
+            sans: ['Cardo', 'Georgia', 'serif'],
+            mono: ['Cardo', 'Georgia', 'serif'],
           },
         },
       },
     };
   </script>
   <style>
-    body {
-      background-color: #F8F6F1;
-      color: #111110;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    .font-editorial {
-      font-family: 'Newsreader', Georgia, serif;
-    }
     .timeline-segment {
       transition: opacity 120ms ease, filter 120ms ease;
     }
     .timeline-segment:hover,
     [role="slider"]:focus-visible .timeline-current {
       filter: brightness(1.16);
-      outline: 1.5px solid #111110;
+      outline: 1.5px solid #111111;
       outline-offset: -1px;
       z-index: 10;
     }
@@ -81,13 +77,13 @@
       height: 5px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: #F8F6F1;
+      background: #ffffff;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
       background: #C9C1B4;
     }
     .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: #111110;
+      background: #111111;
     }
     html {
       scroll-behavior: smooth;
@@ -97,17 +93,17 @@
     }
     .small-action,.legend-btn { border:1px solid #c9c1b4; padding:.45rem .7rem; font-size:12px; }
     .legend-btn { border-color:transparent; padding:.15rem .24rem; font-size:11px; }
-    .small-action:hover,.legend-btn:hover { border-color:#111110; }
+    .small-action:hover,.legend-btn:hover { border-color:#111111; }
     .legend-btn i,.key { width:.75rem; height:.75rem; display:inline-block; margin-right:.35rem; vertical-align:middle }
     .key { background-color:#18283e; }
     .estimate { background-image:repeating-linear-gradient(125deg,transparent 0 5px,rgba(255,255,255,.28) 5px 7px) }
     .gap-block { background:#f8f6f1!important; border:1px dashed #aca598; }
     .guide[open] { flex-basis:100% }
-    dialog { color:#111110; background:#f8f6f1; margin:auto; border:0; padding:0; }
+    dialog { color:#111111; background:#f8f6f1; margin:auto; border:0; padding:0; }
     #detail-drawer-root { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; background:transparent; overflow:hidden }
     #detail-drawer-root::backdrop { background:transparent }
-    #action-dialog { width:min(28rem,94vw); max-height:86dvh; padding:1.4rem; border:1px solid #111110; }
-    #action-dialog::backdrop { background:#11111088 }
+    #action-dialog { width:min(28rem,94vw); max-height:86dvh; padding:1.4rem; border:1px solid #111111; }
+    #action-dialog::backdrop { background:#11111188 }
     #action-fields input,#action-fields select { display:block; margin-top:.35rem; width:100%; border:1px solid #c9c1b4; padding:.5rem }
     #action-fields label { display:block }
     #action-fields ol { max-height:34dvh; overflow:auto; }
@@ -130,236 +126,64 @@
     .analysis table { width:100%; text-align:left; font-variant-numeric:tabular-nums }
     .analysis td, .analysis th { padding:.5rem .5rem .5rem 0; vertical-align:top; overflow-wrap:normal }
     .analysis .table-scroll { max-height:22rem; overflow:auto }
-    .analysis thead { position:sticky; top:0; color:#111110; background:#f8f6f1 }
+    .analysis thead { position:sticky; top:0; color:#111111; background:#f8f6f1 }
     .analysis details button, .analysis .person button { font:inherit; text-align:left }
     .analysis details p + p { margin-top:.5rem }
     .analysis .note { color:#635e57; font-size:.78rem }
-    .analysis summary:focus-visible, .time-list summary:focus-visible { outline:2px solid #111110; outline-offset:-2px }
+    .analysis summary:focus-visible, .time-list summary:focus-visible { outline:2px solid #111111; outline-offset:-2px }
     .timeline-segment { flex:none; min-width:0; border:none!important; box-shadow:inset -1px 0 #ffffff60 }
-    .timeline-segment span { background:#111110cc; color:#fff; position:relative; padding:0 .2rem; max-width:100% }
+    .timeline-segment span { background:#111111cc; color:#fff; position:relative; padding:0 .2rem; max-width:100% }
     .timeline-segment .tied { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(125deg,transparent 0 4px,#ffffff80 4px 7px); padding:0 }
-    [role="slider"]:focus-visible { outline:2px solid #111110; outline-offset:2px }
+    [role="slider"]:focus-visible { outline:2px solid #111111; outline-offset:2px }
     .skip-directory { position:absolute; clip-path:inset(50%) }
     .skip-directory:focus { position:relative; clip-path:none }
-    .text-catLeisure { color:#865900!important }
+
     .analysis .group-row { display:grid; grid-template-columns:minmax(0,1.5fr) 1fr 1fr; gap:1rem; align-items:baseline }
     @media(max-width:540px) {
       .analysis .group-row { grid-template-columns:1fr 1fr; gap:.4rem }
       .analysis .group-row>:first-child { grid-column:1/-1 }
     }
-    #action-confirm { background:#111110; color:white }
+    #action-confirm { background:#111111; color:white }
     button:disabled,input:disabled { opacity:.55; cursor:default }
     #drawer-panel { max-height:100dvh }
     #drawer-body { overflow-wrap:anywhere }
     .timeline-segment { min-width:0; flex-shrink:0 }
-    :focus-visible { outline:2px solid #c83e2b!important; outline-offset:2px }
-    @media(max-width:640px) {
-      header>div:first-child { gap:.45rem; padding-top:.55rem; padding-bottom:.5rem }
-      header>div>div:first-child { gap:.45rem }
-      #brand-home-link { letter-spacing:.14em; gap:.35rem }
-      header nav button { padding:.3rem .34rem!important }
-      #top { padding-top:.9rem }
-      #atlas-view>section:first-child { padding-bottom:.9rem }
-      #atlas-view>section:first-child h1 { margin-top:0; font-size:clamp(1.6rem,7.2vw,2rem) }
-      #atlas-view>section:first-child p:first-child, #atlas-view>section:first-child>div:last-child { display:none }
-      #atlas-view>section:first-child p:last-child { margin-top:.45rem; line-height:1.4; font-size:.82rem }
-      #comparison-section { margin-top:.8rem }
-      #comparison-section>div { margin-top:.75rem; gap:.5rem }
-      #comparison-section>div:first-child>div:first-child { display:flex; gap:.75rem; align-items:center }
-      #comparison-section>div:first-child>div:first-child>div>span:first-child { display:none }
-      #comparison-section>div:first-child>div:first-child h2 { font-size:1.3rem }
-      #comparison-section>div:first-child>div:last-child { gap:.45rem }
-      #comparison-section>div:first-child button { padding:.45rem .5rem; font-size:11px }
-      #comparison-section #quick-compare-select { max-width:43vw!important; padding:.45rem; font-size:11px }
-      #toggle-overlay-btn span:last-child { font-size:0 }
-      #toggle-overlay-btn span:last-child:after { content:"My schedule"; font-size:11px }
-      #comparison-section .guide { font-size:11px }
-      #comparison-section .trio-btn { font-size:10px }
-      #comparison-section .trio-btn:first-of-type { max-width:90vw }
-      #comparison-rows>div { padding-top:.65rem; padding-bottom:.65rem; gap:.35rem }
-      #comparison-rows .text-muted { letter-spacing:0 }
-      #stats-view, #stats-view section, #modeled-stats, #modeled-stats section>div { min-width:0 }
-      #stats-view .flex.justify-between { flex-wrap:wrap; gap:.35rem }
-      #avg-subgroup-select { max-width:75vw }
-      #directory-section select { max-width:85vw }
-      #drawer-panel>div:first-child>div:last-child { flex-wrap:wrap; justify-content:end }
-      #drawer-panel>div:first-child>div:first-child { min-width:0 }
-      #drawer-panel>div:first-child button { padding:.35rem }
-      #legend-bar { letter-spacing:.04em }
-      #legend-bar button { padding:.12rem; gap:.2rem }
-      #legend-bar button i { margin-right:.18rem }
-      #drawer-panel>div:first-child { padding:1rem; gap:.5rem }
-      #drawer-body { padding:1rem }
-      #drawer-body>div:first-child { gap:.3rem }
-      #drawer-body>div:first-child button { padding:.55rem .35rem; font-size:10px; letter-spacing:.03em; white-space:nowrap }
-      #drawer-title { font-size:1.55rem; overflow-wrap:anywhere }
-      #legend-bar { gap:.25rem }
-      #legend-bar button { font-size:10px }
-      #comparison-section select { max-width:76vw }
-      #user-overlay-controls input { min-width:0 }
-    }
+    :focus-visible { outline:2px solid var(--ink)!important; outline-offset:2px }
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
-<body class="min-h-screen bg-paper text-ink selection:bg-catWork selection:text-white">
-
-  <!-- Minimalist Architectural Top Bar -->
-  <header class="border-b border-ink bg-paper/95 backdrop-blur-sm sticky top-0 z-30">
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-4 sm:gap-5">
-        <a href="#top" id="brand-home-link" class="inline-flex items-center gap-2.5 font-mono text-xs sm:text-sm font-medium tracking-[0.26em] uppercase text-ink">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#111110"/>
-            <circle cx="32" cy="32" r="22" fill="none" stroke="#F8F6F1" stroke-width="3"/>
-            <path d="M32 10 A22 22 0 0 1 54 32" fill="none" stroke="#C83E2B" stroke-width="6"/>
-            <line x1="32" y1="32" x2="32" y2="16" stroke="#F8F6F1" stroke-width="3"/>
-            <line x1="32" y1="32" x2="44" y2="32" stroke="#C83E2B" stroke-width="3"/>
-          </svg>
-          <span>HOROLOGIUM</span>
-        </a>
-        <span class="h-3.5 w-px bg-rule"></span>
-        <nav class="flex items-center gap-1" aria-label="Primary views">
-          <button type="button" id="nav-atlas-btn" data-switch-view="atlas" data-simple-event="switch_view" data-simple-event-view="atlas" class="font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-ink text-paper border border-ink transition-colors">Atlas</button>
-          <button type="button" id="nav-stats-btn" data-switch-view="stats" data-simple-event="switch_view" data-simple-event-view="stats" class="font-mono text-[11px] uppercase tracking-[0.14em] px-2.5 py-1 bg-transparent text-muted border border-transparent hover:border-rule hover:text-ink transition-colors">Statistics</button>
-        </nav>
-      </div>
-
-      <!-- Interactive High-Contrast Minimalist Legend (click to isolate category) -->
-      <div id="legend-bar" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono uppercase tracking-[0.1em] text-muted" role="group" aria-label="Highlight activity category">
-        <button type="button" data-highlight-cat="Sleep" class="legend-btn inline-flex items-center gap-1.5 px-1.5 py-0.5 border border-transparent hover:border-rule transition-colors"><span class="w-2.5 h-2.5 bg-catSleep inline-block"></span>Sleep</button>
-        <button type="button" data-highlight-cat="Work" class="legend-btn inline-flex items-center gap-1.5 px-1.5 py-0.5 border border-transparent hover:border-rule transition-colors"><span class="w-2.5 h-2.5 bg-catWork inline-block"></span>Work Hours</button>
-        <button type="button" data-highlight-cat="Exercise" class="legend-btn inline-flex items-center gap-1.5 px-1.5 py-0.5 border border-transparent hover:border-rule transition-colors"><span class="w-2.5 h-2.5 bg-catExercise inline-block"></span>Exercise</button>
-        <button type="button" data-highlight-cat="Leisure" class="legend-btn inline-flex items-center gap-1.5 px-1.5 py-0.5 border border-transparent hover:border-rule transition-colors"><span class="w-2.5 h-2.5 bg-catLeisure inline-block"></span>Leisure</button>
-        <button type="button" data-highlight-cat="Meals" class="legend-btn inline-flex items-center gap-1.5 px-1.5 py-0.5 border border-transparent hover:border-rule transition-colors"><span class="w-2.5 h-2.5 bg-catMeals inline-block"></span>Meals</button>
-        <button type="button" data-highlight-cat="Other work" class="legend-btn hidden"><i style="background:#88554a"></i>Other work</button>
-        <button type="button" data-highlight-cat="Personal" class="legend-btn"><i style="background:#587286"></i>Personal</button>
-      </div>
-    </div>
+<body>
+  <header class="book-header">
+    <nav class="cw-nav" aria-label="Primary views">
+      <a href="https://fangyuancao.me/">Sam Cao</a>
+      <button id="nav-atlas-btn" type="button" data-switch-view="atlas">Routines</button>
+      <button type="button" id="jump-index">Index</button>
+      <button type="button" id="nav-stats-btn" data-switch-view="stats">Statistics</button>
+    </nav>
+    <button class="cw-mode" id="theme-toggle" type="button" aria-pressed="false" aria-label="Dark mode"></button>
   </header>
-
-  <main id="top" class="max-w-[1380px] mx-auto px-4 sm:px-8 pt-6 sm:pt-9 pb-16">
-    <div id="atlas-view" class="space-y-8 sm:space-y-10">
-
-    <!-- Striking Minimalist Hero -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end pb-6 border-b border-ink">
-      <div class="lg:col-span-8 space-y-4">
-        <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-catWork">
-          Index 001 &ndash; <span data-count></span> &nbsp;/&nbsp; 24-Hour Routine Reconstructions
-        </p>
-        <h1 class="font-editorial text-4xl sm:text-6xl font-light tracking-[-0.03em] leading-[1.02] text-ink">
-          How did they spend <em class="italic font-normal">the day?</em>
-        </h1>
-        <p class="max-w-xl text-sm sm:text-[15px] text-muted leading-relaxed">
-          Explore the reconstructed days of <span id="stat-total-figures" class="text-ink font-medium"></span> writers, scientists, philosophers, leaders and artists. Compare their routines, inspect the evidence or add your own day.</p>
-      </div>
-
-      <!-- Minimalist Tabular Stats Strip -->
-      <div class="lg:col-span-4">
-        <p class="mb-3 text-right font-mono text-[10px] sm:text-[11px] tracking-[0.04em] text-subtle">Created by <a href="https://fangyuancao.me" target="_blank" rel="noopener noreferrer" data-simple-event="visit_author_site" data-simple-event-location="hero_stats" class="text-subtle hover:text-ink underline decoration-rule hover:decoration-ink transition-colors">Fangyuan Cao</a></p>
-      <div class="grid grid-cols-3 border-t border-b border-rule divide-x divide-rule">
-        <div class="py-3.5 pr-3">
-          <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">Archive</div>
-          <div class="font-editorial text-2xl sm:text-3xl font-normal text-ink mt-1" id="stat-kpi-count"></div>
-        </div>
-        <div class="py-3.5 px-3">
-          <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">Mean work</div>
-          <div class="font-editorial text-2xl sm:text-3xl font-normal text-catWork mt-1" id="stat-avg-work"></div>
-        </div>
-        <div class="py-3.5 pl-3">
-          <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">Mean sleep</div>
-          <div class="font-editorial text-2xl sm:text-3xl font-normal text-catSleep mt-1" id="stat-avg-sleep"></div>
-        </div>
-      </div>
-      <p id="kpi-scope" class="mt-2 text-[11px] text-muted"></p>
-      <div class="analysis" id="atlas-evidence"></div>
-      </div>
-    </section>
-
-    <!-- FEATURE 2: ARCHITECTURAL 24-HOUR TIMELINE COMPARISON -->
-    <section id="comparison-section" class="space-y-5">
-      <!-- Section Header -->
-      <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-3 border-b border-rule">
-        <div>
-          <div class="flex items-center gap-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">01 / Studio</span>
-            <span id="compare-count-badge" class="font-mono text-[10px] uppercase tracking-[0.12em] px-2 py-0.5 border border-ink text-ink">3 / 3</span>
+  <main id="top">
+    <div id="atlas-view">
+      <section class="frontispiece">
+        <h1>How They Spent Their Day</h1>
+        <p>Maya Angelou began writing at half past six in a hotel room. Charles Darwin started work at eight, after a walk and breakfast.<sup><a href="#source-note" aria-label="Note on sources">1</a></sup> Here you can compare the routines of <span id="stat-total-figures"></span> people or add your own.</p>
+        <aside id="source-note" tabindex="-1"><sup>1</sup> These days are reconstructions. Stripes mark estimates. Select a name for sources.</aside>
+      </section>
+      <section id="comparison-section" aria-labelledby="comparison-heading">
+        <div class="comparison-menu">
+          <h2 id="comparison-heading">Compare routines <small id="compare-count-badge"></small></h2>
+          <div class="control-line">
+            <select id="quick-compare-select" aria-label="Add or replace a person"></select>
+            <button id="toggle-overlay-btn" type="button" aria-pressed="false">My schedule</button>
+            <button id="shuffle-compare-btn" type="button" title="Choose three contrasting routines">Shuffle</button>
+            <button type="button" id="share-compare">Copy link</button>
+            <button type="button" id="clear-compare-btn">Clear</button>
           </div>
-          <h2 class="font-editorial text-2xl sm:text-3xl font-normal tracking-[-0.02em] text-ink mt-1">
-            Compare daily routines
-          </h2>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <!-- Quick Add Select -->
-          <div>
-            <label for="quick-compare-select" class="sr-only">Add figure to comparison</label>
-            <select id="quick-compare-select" style="max-width:min(17rem,76vw)" class="text-xs font-medium bg-pure border border-rule hover:border-ink px-3 py-2 text-ink focus:outline-none focus:border-ink transition-colors">
-              <option value="">+ Add figure…</option>
-            </select>
-          </div>
-
-          <!-- Personal Overlay Toggle -->
-          <button
-            id="toggle-overlay-btn"
-            type="button"
-            aria-pressed="false"
-            class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.1em] px-3.5 py-2 border border-ink bg-paper text-ink hover:bg-ink hover:text-paper transition-colors"
-          >
-            <span id="overlay-dot" class="w-1.5 h-1.5 bg-catWork inline-block"></span>
-            <span>Overlay My Schedule</span>
-          </button>
-
-          <!-- Shuffle 3 Contrasting Figures -->
-          <button
-            id="shuffle-compare-btn"
-            data-simple-event="shuffle_compare"
-            type="button"
-            title="Compare 3 random contrasting routines"
-            class="text-xs font-mono uppercase tracking-[0.1em] px-3 py-2 border border-rule bg-pure text-ink hover:border-ink transition-colors"
-          >
-            Shuffle 3
-          </button>
-
-          <button type="button" id="share-compare" class="small-action">Copy link</button>
-          <button
-            id="clear-compare-btn"
-            type="button"
-            class="text-xs font-mono uppercase tracking-[0.1em] px-2.5 py-2 text-muted hover:text-ink transition-colors"
-          >
-            Clear
-          </button>
-        </div>
-      </div>
       <div id="shared-note" hidden class="text-sm">Shared changes stay in this link.
         <button type="button" id="keep-comparison" class="small-action">Save this comparison and work mode</button>
         <button type="button" id="restore-comparison" class="small-action">Return to mine</button>
       </div>
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-        <label class="inline-flex flex-wrap gap-2 items-center font-mono text-[11px]">Count
-        <select data-work-mode class="small-action normal-case">
-          <option value="all">All professional work</option>
-          <option value="craft">Primary craft only</option>
-        </select>
-      </label>
-        <span><i class="key"></i>Reported window</span>
-        <span><i class="key estimate"></i>Estimated</span>
-        <span><i class="key gap-block"></i>Unknown</span>
-        <details class="guide"><summary class="cursor-pointer underline">How to read a day</summary>
-          <p class="max-w-3xl mt-2 leading-relaxed">A solid interval has a time or range in the linked account. A range uses one illustrative value. Hatching marks reconstructed times, including intervals with just one known boundary. A blank gap has no assigned activity. Select a block for its source and period.</p>
-          <p class="max-w-3xl mt-2 leading-relaxed">Primary craft isolates work in the person’s field. All professional work adds other duties such as a novelist’s day job. Mixed duties that cannot be separated stay in other work. The activity colors show one purpose per minute. Tags can describe a second activity.</p>
-        </details>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[10px] uppercase tracking-[0.14em] text-subtle mr-1">Curated Trios</span>
-          <button type="button" data-trio="iconic" data-simple-event="compare_preset" data-simple-event-preset="iconic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Darwin / Angelou / Tesla</button>
-          <button type="button" data-trio="dawn" data-simple-event="compare_preset" data-simple-event-preset="dawn" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">4 AM Club</button>
-          <button type="button" data-trio="owls" data-simple-event="compare_preset" data-simple-event-preset="owls" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Night Owls</button>
-          <button type="button" data-trio="biphasic" data-simple-event="compare_preset" data-simple-event-preset="biphasic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Biphasic</button>
-        </div>
-        <div id="live-clock-indicator" class="text-[10px] uppercase tracking-[0.14em] text-catWork"></div>
-      </div>
-
       <!-- Personal Schedule Overlay Controls -->
       <div id="user-overlay-controls" class="hidden bg-pure border border-ink p-4 sm:p-5 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -399,12 +223,22 @@
         <div id="user-overlap-summary" class="pt-3 border-t border-rule flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted"></div>
         <div id="match-list" class="analysis"></div>
       </div>
-
-      <!-- Synchronized 24-Hour Grid -->
-      <div class="bg-pure border border-rule p-4 sm:p-6">
+        <div class="time-chart">
+          <div class="chart-key">
+            <div id="legend-bar" role="group" aria-label="Highlight an activity">
+              <button type="button" class="legend-btn" data-highlight-cat="Sleep"><i></i>Sleep</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Work"><i></i>Work</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Exercise"><i></i>Exercise</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Leisure"><i></i>Leisure</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Meals"><i></i>Meals</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Other work"><i></i>Other work</button>
+              <button type="button" class="legend-btn" data-highlight-cat="Personal"><i></i>Personal</button>
+            </div>
+            <span id="live-clock-indicator"></span>
+          </div>
         <!-- Hour Ruler -->
         <div class="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2 md:gap-6 items-end pb-2.5 border-b border-rule">
-          <div class="hidden md:block font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">Subject</div>
+          <div class="hidden md:block text-subtle">Local time</div>
           <div class="flex justify-between font-mono text-[10px] text-subtle select-none">
             <span>00</span>
             <span>03</span>
@@ -423,7 +257,7 @@
 
         <!-- Empty Comparison State -->
         <div id="comparison-empty" class="hidden py-10 text-center">
-          <p class="font-editorial text-xl text-ink">No subjects stacked.</p>
+          <p class="font-editorial text-xl text-ink">Choose a routine to begin.</p>
           <p class="text-xs text-muted mt-1">Select <span class="font-mono text-ink">+ Compare</span> on any entry below or choose from the picker above.</p>
         </div>
 
@@ -436,9 +270,31 @@
         </div>
         <div id="time-list" class="time-list"></div>
       </div>
+      <div class="reading-tools">
+          <label>Count <select data-work-mode>
+            <option value="all">All professional work</option>
+            <option value="craft">Primary craft only</option>
+          </select></label>
+          <span><i class="key"></i>Reported</span>
+          <span><i class="key estimate"></i>Estimated</span>
+          <span><i class="key gap-block"></i>Unknown</span>
+                  <details class="guide"><summary class="cursor-pointer underline">How to read a day</summary>
+          <p class="max-w-3xl mt-2 leading-relaxed">A solid interval has a time or range in the linked account. A range uses one illustrative value. Hatching marks reconstructed times, including intervals with just one known boundary. A blank gap has no assigned activity. Select a block for its source and period.</p>
+          <p class="max-w-3xl mt-2 leading-relaxed">Primary craft isolates work in the person’s field. All professional work adds other duties such as a novelist’s day job. Mixed duties that cannot be separated stay in other work. The activity colors show one purpose per minute. Tags can describe a second activity.</p>
+        </details>
+        </div>
+        <div class="trios"><em>Try</em>
+                    <button type="button" data-trio="iconic" data-simple-event="compare_preset" data-simple-event-preset="iconic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Darwin, Angelou &amp; Tesla</button>
+          <button type="button" data-trio="dawn" data-simple-event="compare_preset" data-simple-event-preset="dawn" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Early risers</button>
+          <button type="button" data-trio="owls" data-simple-event="compare_preset" data-simple-event-preset="owls" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Night owls</button>
+          <button type="button" data-trio="biphasic" data-simple-event="compare_preset" data-simple-event-preset="biphasic" class="trio-btn px-2 py-0.5 border border-rule hover:border-ink text-muted hover:text-ink transition-colors">Split sleep</button>
+        </div>
     </section>
-
     <section id="homepage-findings" class="space-y-3">
+      <h2>Patterns in the archive</h2>
+      <p>Across the eligible days, people averaged <span id="stat-avg-work"></span> of work and <span id="stat-avg-sleep"></span> of sleep.</p>
+      <p id="kpi-scope" class="text-xs text-muted"></p>
+      <div class="analysis" id="atlas-evidence"></div>
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-catWork" id="patterns-scope"></span>
         <div class="flex items-center gap-4 font-mono text-[11px]">
@@ -454,13 +310,13 @@
     <section id="directory-section" class="space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink">
         <div>
-          <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">02 / Directory</span>
+
           <h2 class="font-editorial text-2xl sm:text-3xl font-normal tracking-[-0.02em] text-ink mt-1">
-            Schedule index
+            Index of names
           </h2>
         </div>
         <p class="font-mono text-xs text-muted">
-          <span id="results-count" class="text-ink font-medium"></span> / <span id="results-total"></span> ENTRIES
+          <span id="results-count" class="text-ink font-medium"></span> / <span id="results-total"></span> entries
         </p>
       </div>
 
@@ -551,7 +407,7 @@
 
       <!-- Hairline Architectural Gallery Grid -->
       <a href="#directory-end" class="skip-directory" id="skip-directory">Skip directory results</a>
-      <div id="directory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-rule bg-paper"></div>
+      <div id="directory-grid" class="index-entries"></div>
       <button type="button" class="small-action" id="more-results" hidden></button>
 
       <!-- Empty Filter State -->
@@ -567,29 +423,16 @@
     </div>
 
     <!-- COMPREHENSIVE STATISTICS VIEW -->
-    <div id="stats-view" class="hidden space-y-12 sm:space-y-14">
-      <!-- Stats Hero -->
-      <section class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-ink">
-        <div class="max-w-2xl space-y-3">
-          <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-catWork">
-            Statistical Analysis &nbsp;/&nbsp; N = <span id="stats-sample-n"></span> profiles
-          </p>
-          <h1 class="font-editorial text-4xl sm:text-5xl font-light tracking-[-0.03em] leading-[1.04] text-ink">
-            <span id="scope-prefix"></span><em class="italic font-normal" id="scope-heading"></em><span id="scope-unit"></span>
-          </h1>
-          <p class="text-sm text-muted leading-relaxed">
-            These figures describe estimated days in a nonrandom archive. A source may document only part of a day.
-          </p>
-        </div>
-        <button type="button" data-switch-view="atlas" data-simple-event="switch_view" data-simple-event-view="atlas" class="self-start md:self-end font-mono text-[11px] uppercase tracking-[0.12em] px-4 py-2 border border-ink bg-pure text-ink hover:bg-ink hover:text-paper transition-colors">
-          &larr; Back to Atlas
-        </button>
+    <div id="stats-view" class="hidden">
+      <section class="frontispiece">
+        <h1><span id="scope-prefix"></span><em id="scope-heading"></em><span id="scope-unit"></span></h1>
+        <p>These figures describe the people in this archive. The sample is too selective to draw conclusions about a whole profession or era.</p>
       </section>
 
       <!-- Sample scope -->
       <section class="bg-pure border border-ink p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-1">
-          <div class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">Analytical Sample Scope</div>
+          <div class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">Which days count?</div>
           <p class="text-xs text-muted"><span id="scope-note"></span></p>
           <label class="inline-flex flex-wrap gap-2 items-center font-mono text-[11px]">Count
         <select data-work-mode class="small-action normal-case">
@@ -612,7 +455,7 @@
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-rule">
           <div>
             <div class="flex items-center gap-2.5">
-              <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-catWork">00 / Composite Day</span>
+
               <span id="avg-sched-n" class="font-mono text-[10px] px-2 py-0.5 border border-rule text-muted"></span>
             </div>
             <h2 class="font-editorial text-2xl sm:text-3xl font-normal text-ink mt-1">Most common activity by time</h2>
@@ -689,7 +532,7 @@
 
       <!-- Statistical summary (Mean / Median / SD / Range) -->
       <section class="space-y-3">
-        <div class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">01 / Central Tendency &amp; Dispersion (Hours per 24h Day)</div>
+        <div class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">Central Tendency &amp; Dispersion (Hours per 24h Day)</div>
         <div id="stats-summary-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-rule border border-rule"></div>
       </section>
 
@@ -698,7 +541,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">02 / Distribution</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Sleep Duration Histogram</h2>
             </div>
             <span id="stats-sleep-callout" class="font-mono text-[11px] text-catSleep"></span>
@@ -709,7 +552,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">03 / Distribution</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Daily work hours</h2>
             </div>
             <span id="stats-work-callout" class="font-mono text-[11px] text-catWork"></span>
@@ -722,7 +565,7 @@
       <section class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-rule pb-3">
           <div>
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">04 / Circadian Aggregate</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">24-Hour Collective Activity Curve (% of Sample Active per Hour)</h2>
           </div>
           <span id="stats-peak-callout" class="font-mono text-[11px] text-catWork"></span>
@@ -735,7 +578,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">05 / Correlation</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Sleep vs. Work Hours (Active Sample)</h2>
             </div>
             <span id="stats-corr-callout" class="font-mono text-[11px] text-ink"></span>
@@ -746,7 +589,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">06 / Chronobiology</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Wake-Up Time Distribution</h2>
             </div>
             <span id="stats-wake-callout" class="font-mono text-[11px] text-muted"></span>
@@ -759,7 +602,7 @@
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">07 / Discipline Benchmarks</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Average Hours by Profession</h2>
           </div>
           <div class="relative h-72"><canvas id="chart-profession"></canvas></div>
@@ -767,7 +610,7 @@
 
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">08 / Era samples</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Routines Across Historical Eras</h2>
           </div>
           <div class="relative h-72"><canvas id="chart-era"></canvas></div>
@@ -779,7 +622,7 @@
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">09 / Chronotype Comparison</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">By sleep timing</h2>
             <p class="text-xs text-muted">Split sleep is counted separately from sleep timing. A napping habit may be absent from the modeled day.</p>
           </div>
@@ -788,7 +631,7 @@
 
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">10 / Behavioral Prevalence</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Most Common Daily Habits</h2>
           </div>
           <div class="relative h-72"><canvas id="chart-habits"></canvas></div>
@@ -799,7 +642,7 @@
       <section class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
           <div>
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">11 / Comparative Ledger</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Discipline Statistical Matrix</h2>
           </div>
           <span id="stats-fidelity-callout" class="font-mono text-[11px] text-catExercise"></span>
@@ -812,7 +655,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">12 / Session Architecture</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Continuous work sessions per day</h2>
             </div>
             <span id="stats-sprint-callout" class="font-mono text-[11px] text-catWork"></span>
@@ -823,7 +666,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">13 / Ignition Window</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">When does work start?</h2>
             </div>
             <span id="stats-latency-callout" class="font-mono text-[11px] text-ink"></span>
@@ -837,7 +680,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">14 / Output-to-Recovery Ratio</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Work Hours / Sleep Ratio</h2>
             </div>
             <span id="stats-ratio-callout" class="font-mono text-[11px] text-muted"></span>
@@ -848,7 +691,7 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
             <div>
-              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">15 / Evening Cadence</span>
+
               <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Primary Bedtime Distribution</h2>
             </div>
             <span id="stats-bedtime-callout" class="font-mono text-[11px] text-catSleep"></span>
@@ -861,7 +704,7 @@
       <section class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
           <div>
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">16 / Activity Heatmap</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">24-Hour Work &amp; Exercise Density</h2>
           </div>
           <span id="stats-nonathlete-ex-callout" class="font-mono text-[11px] text-catExercise"></span>
@@ -873,7 +716,7 @@
       <section class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
           <div>
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">17 / Recorded habits</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Differences by recorded habit</h2>
           </div>
           <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-subtle">Tagged minus untagged. A missing tag can mean missing evidence.</span>
@@ -885,7 +728,7 @@
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">18 / Percentile Benchmarks</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Quartile &amp; Decile Reference Table</h2>
           </div>
           <div id="stats-percentile-table" class="overflow-x-auto"></div>
@@ -893,7 +736,7 @@
 
         <div class="lg:col-span-5 bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">19 / Sensitivity Check</span>
+
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Original selection and remaining profiles</h2>
           </div>
           <div id="stats-robustness-table" class="overflow-x-auto"></div>
@@ -905,32 +748,18 @@
 
       <!-- Row 12: Notable Extremes / Records (Clickable to open Detail Drawer) -->
       <section class="space-y-3">
-        <div class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">20 / Extremes in this sample (select a name to inspect)</div>
+        <div class="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">Extremes in this sample (select a name to inspect)</div>
         <div id="stats-extremes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-rule border border-rule"></div>
       </section>
       </div>
     </div>
   </main>
-
-  <footer class="border-t border-ink bg-paper py-10">
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-8 space-y-4">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted">
-        <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-ink">HOROLOGIUM · <span data-count></span> ROUTINES</p>
-        <p>Sources include Mason Currey’s <em>Daily Rituals</em>, diaries, interviews and biographies. Hatching marks estimates.</p>
-      </div>
-      <div class="pt-4 border-t border-rule flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-muted">
-        <p>
-          Built by <a href="https://fangyuancao.me" target="_blank" rel="noopener noreferrer" class="text-ink font-medium underline decoration-rule hover:decoration-catWork hover:text-catWork transition-colors">Fangyuan Cao</a> in November 2026.
-        </p>
-        <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>Open source under the MIT License</span>
-          <span class="text-rule">&middot;</span>
-          <a href="https://github.com/SamCao920/horologium" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-ink underline decoration-rule hover:decoration-catWork hover:text-catWork transition-colors">GitHub Repository &nearr;</a>
-        </p>
-      </div>
-    </div>
+  <footer class="colophon">
+    <p><em>How They Spent Their Day</em> is a collection of <span data-count></span> routines by <a href="https://fangyuancao.me/">Sam Cao</a>.</p>
+    <p>Sources include Mason Currey’s <em>Daily Rituals</em>, diaries, letters, interviews and biographies.
+    <a href="https://github.com/SamCao920/horologium">Source code</a> · MIT license</p>
+    <a class="seal" href="https://fangyuancao.me/" aria-label="Sam Cao’s portfolio"></a>
   </footer>
-
   <!-- FEATURE 3: MINIMALIST SLIDE-OVER DETAIL DRAWER -->
   <dialog id="detail-drawer-root" aria-labelledby="drawer-title">
     <div id="drawer-backdrop" class="drawer-backdrop fixed inset-0 bg-ink/45 backdrop-blur-[1px] opacity-0"></div>
