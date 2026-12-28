@@ -4,6 +4,10 @@
 
 ## Using the atlas
 
+- Use **Aa** to enlarge the text or choose a sans serif reading face. The archive starts in dark mode. The size, typeface and theme are stored locally when you select them.
+- Open **Compare at a specific time** to read what each person was doing at the same time on their own clock. Enter a time, step by half an hour or use **Now** for your local time. A missing activity stays unknown. This view can include your private schedule.
+- Try a search such as `Kafka insurance`. Words can match across a name and a routine. The index shows an excerpt for matches outside the name, including the start time for a matching activity. Enter opens the only result or moves focus to the first match. Escape clears the search.
+
 - Compare up to three profiles. Adding a fourth lets you choose whom to replace. Copy link shares only profile IDs and the definition of work. Opening a shared comparison leaves your saved choices in place until you explicitly save it. Profile and statistics links include the work definition. Statistics links also retain the sample and composite subgroup.
 - Search names, habits, verified quotations, source locators and activities without accents. Results load 24 at a time. Use the arrow keys on a timeline, or open the list of time blocks below it. Press `/` to focus search. In a profile, use the arrow keys to move within the list you opened and Escape to return.
 - Add your own schedule, optionally deduct lunch, and check net work before exporting. The closest routines compare overlap divided by combined time (the union), weighting work and sleep equally. Matching runs in the browser. Local storage keeps your settings, bookmarks and comparison, including an empty selection.
@@ -40,9 +44,10 @@ Work coverage divides reported work time by all modeled work time for that sampl
 
 ## Development
 
-Serve the repository root as static files with `python3 -m http.server 8000`. No build step is required. Tailwind CSS, Chart.js and optional portrait lookups use external services. The Cardo font files are hosted locally under the [SIL Open Font License](assets/OFL-Cardo.txt).
+Serve the repository root as static files with `python3 -m http.server 8000`. No build step is required. The layout stylesheet is checked in. Chart.js loads from a CDN when a chart is requested. Each chart has a data table that also works without Chart.js. Portraits are optional external lookups. The Cardo font files are hosted locally under the [SIL Open Font License](assets/OFL-Cardo.txt).
 
 - `index.html` defines the views and loads the scripts in order.
+- Edit `assets/paper.css` directly for typography and layout. After adding or changing utility classes in HTML or JavaScript, regenerate `assets/layout.css` from the repository root with `npx --yes tailwindcss@3.4.17 -c tools/tailwind.config.cjs -i tools/layout.css -o assets/layout.css --minify` and commit the output. See the [Tailwind CSS license](assets/LICENSE-Tailwind.txt).
 - `data/*.js` contains readable records grouped by field. Times are decimal hours from 0 to 24. Each block starts where the previous block ends. Use `Unknown` for an explicit gap. Add `reported: true` only after checking the cited passage and recording its locator and period.
 - `core.js` contains the shared calculations, schedule validation and [iCalendar](https://www.rfc-editor.org/rfc/rfc5545.html) serialization.
 - `routines.js` computes evidence, comparisons, composites and shareable state. `views.js` renders supporting controls and tables.

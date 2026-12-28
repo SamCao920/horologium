@@ -351,3 +351,40 @@ test('the first paint is dark unless the reader saved light mode', () => {
     assert.equal(dataset.theme, saved === 'light' ? 'light' : 'dark');
   }
 });
+
+test('search connects names with activities, shows context and protects unverified quotations', () => {
+  const kafka = get('franz-kafka');
+  for (const query of ['insurance kafka', 'kafka insurance']) {
+    assert.match(searchMatch(kafka, query).excerpt, /insurance/i);
+  }
+  assert.equal(searchMatch(kafka, 'kafka teapot'), null);
+  assert.equal(searchMatch(get('henri-poincare'), 'henri poincare').rank, 0);
+  const darwin = searchMatch(get('charles-darwin'), 'sandwalk');
+  assert.match(darwin.excerpt, /sandwalk/i);
+  assert.equal(darwin.label, '12:00 PM');
+  const person = get('chuck-close');
+  assert.equal(searchMatch(person, normalizeSearch(person.quote)), null);
+  assert.equal(searchMatch(get('maya-angelou'), 'i have kept a hotel room').label, 'Quotation');
+  assert.equal(searchMatch(get('charles-darwin'), '<script>'), null);
+});
+
+test('comparison times use minute boundaries, handle missing information and wrap overnight', () => {
+  const angelou = get('maya-angelou').schedule;
+  assert.equal(activityAt(angelou, parseClock('06:29')).category, 'Personal');
+  assert.equal(activityAt(angelou, parseClock('06:30')).category, 'Work');
+  assert.equal(activityAt(angelou, parseClock('15:00')).category, 'Unknown');
+  assert.equal(activityAt(personalDay(lunch), parseClock('12:45')).title, 'Lunch');
+  assert.equal(stepClock('00:15', -30), '23:45');
+  assert.equal(stepClock('23:45', 30), '00:15');
+  for (const f of archive) {
+    assert.ok(activityAt(f.schedule, 0));
+    assert.ok(activityAt(f.schedule, 1439));
+  }
+});
+
+test('the initial view uses local layout styles without waiting for a chart or CSS service', () => {
+  const page = read('index.html');
+  assert.match(page, /href="assets\/layout\.css"/);
+  assert.doesNotMatch(page, /cdn\.tailwindcss|<script[^>]*src="[^"]*chart\.js/);
+  assert.ok(read('assets/layout.css').includes('.hidden{display:none}'));
+});

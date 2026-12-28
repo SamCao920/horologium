@@ -17,44 +17,18 @@
   <meta name="twitter:description" content="Compare the daily routines of 250 writers, scientists, artists, thinkers and leaders. A collection by Sam Cao." />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <script>window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments);window.sa_event.q?window.sa_event.q.push(a):window.sa_event.q=[a]};</script>
-  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preload" href="assets/cardo-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/cardo-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     try {
       if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+      const size = localStorage.getItem('hours-size');
+      if (['large', 'larger'].includes(size)) document.documentElement.dataset.size = size;
+      if (localStorage.getItem('hours-face') === 'sans') document.documentElement.dataset.face = 'sans';
     } catch {}
   </script>
+  <link rel="stylesheet" href="assets/layout.css">
   <link rel="stylesheet" href="assets/paper.css">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    if (window.tailwind) tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            paper: '#ffffff',
-            paperAlt: '#f5f5f5',
-            pure: '#FFFFFF',
-            ink: '#111111',
-            muted: '#666666',
-            subtle: '#666666',
-            rule: '#dcdcdc',
-            ruleStrong: '#111111',
-            catSleep: '#515151',
-            catWork: '#111111',
-            catExercise: '#959595',
-            catLeisure: '#e5e5e5',
-            catMeals: '#b8b8b8',
-          },
-          fontFamily: {
-            serif: ['Cardo', 'Georgia', 'serif'],
-            sans: ['Cardo', 'Georgia', 'serif'],
-            mono: ['Cardo', 'Georgia', 'serif'],
-          },
-        },
-      },
-    };
-  </script>
   <style>
     .timeline-segment {
       transition: opacity 120ms ease, filter 120ms ease;
@@ -157,14 +131,31 @@
       <button type="button" id="jump-index">Index</button>
       <button type="button" id="nav-stats-btn" data-switch-view="stats">Statistics</button>
     </nav>
+    <details class="reader" id="reader">
+      <summary aria-label="Reading settings" title="Reading settings">Aa</summary>
+      <div class="reader-panel">
+        <fieldset>
+          <legend>Text size</legend>
+          <label><input type="radio" name="size" value="normal" checked> Standard</label>
+          <label><input type="radio" name="size" value="large"> Large</label>
+          <label><input type="radio" name="size" value="larger"> Extra large</label>
+        </fieldset>
+        <fieldset>
+          <legend>Body text</legend>
+          <label><input type="radio" name="face" value="serif" checked> Serif</label>
+          <label><input type="radio" name="face" value="sans"> Sans serif</label>
+        </fieldset>
+        <button id="reader-done" type="button">Done</button>
+      </div>
+    </details>
     <button class="cw-mode" id="theme-toggle" type="button" aria-pressed="true" aria-label="Dark mode"></button>
   </header>
   <main id="top">
     <div id="atlas-view">
       <section class="frontispiece">
         <h1>How They Spent Their Day</h1>
-        <p>Maya Angelou began writing at half past six in a hotel room. Charles Darwin started work at eight, after a walk and breakfast.<sup><a href="#source-note" aria-label="Note on sources">1</a></sup> Here you can compare the routines of <span id="stat-total-figures"></span> people or add your own.</p>
-        <aside id="source-note" tabindex="-1"><sup>1</sup> These days are reconstructions. Stripes mark estimates. Select a name for sources.</aside>
+        <p>Maya Angelou wrote in a hotel room at 6:30 a.m. Charles Darwin started at eight, after a walk and breakfast.<sup><a href="#source-note" aria-label="Note on sources">1</a></sup> Compare <button type="button" class="index-link" id="browse-people"><span id="stat-total-figures"></span> daily routines</button> or add your own.</p>
+        <aside id="source-note" tabindex="-1"><sup>1</sup> Stripes mark estimated times. Select a name to see the sources.</aside>
       </section>
       <section id="comparison-section" aria-labelledby="comparison-heading">
         <div class="comparison-menu">
@@ -265,6 +256,16 @@
             <span>Select an interval to see its activity, timing and source.</span>
           </div>
         </div>
+        <details id="at-time" class="time-list">
+          <summary>Compare at a specific time</summary>
+          <div class="time-controls">
+            <button type="button" id="earlier" aria-label="Go back 30 minutes">−30 min</button>
+            <input type="time" aria-label="Comparison time" id="moment" value="09:00" required>
+            <button type="button" id="later" aria-label="Go forward 30 minutes">+30 min</button>
+            <button type="button" id="at-now">Now</button>
+          </div>
+          <div id="moment-rows" aria-live="polite" aria-atomic="true"></div>
+        </details>
         <div id="time-list" class="time-list"></div>
       </div>
       <div class="reading-tools">
@@ -312,7 +313,7 @@
             Index of names
           </h2>
         </div>
-        <p class="font-mono text-xs text-muted">
+        <p class="font-mono text-xs text-muted" role="status" aria-atomic="true">
           <span id="results-count" class="text-ink font-medium"></span> / <span id="results-total"></span> entries
         </p>
       </div>
@@ -320,7 +321,7 @@
       <!-- Minimalist Controls Strip -->
       <div class="space-y-4">
         <!-- Search & Sort -->
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="search-tools">
           <div class="relative flex-1">
             <svg class="w-4 h-4 text-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -330,7 +331,7 @@
               id="search-input"
               type="text"
               aria-label="Search people, habits, verified quotes, activities or sources"
-              placeholder="Search people, habits, quotes, activities or sources… (/)"
+              placeholder="Find a name or activity…" enterkeyhint="search" autocomplete="off"
               class="w-full pl-10 pr-9 py-2.5 text-sm bg-pure border border-rule focus:border-ink text-ink placeholder:text-subtle focus:outline-none transition-colors"
             />
             <button
@@ -343,7 +344,7 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="search-actions">
             <button
               id="toggle-saved-btn"
               type="button"
@@ -352,12 +353,12 @@
             >
               <span>★</span>
               <span>Saved</span>
-              <span id="saved-count-badge" class="opacity-70">0</span>
+              <span id="saved-count-badge">0</span>
             </button>
             <label for="sort-select" class="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle hidden sm:inline">Sort</label>
-            <select id="sort-select" class="text-xs font-mono bg-pure border border-rule focus:border-ink px-3 py-2.5 text-ink focus:outline-none">
-              <option value="name">Name (A–Z)</option>
-              <option value="deepWork">Work Hours ↓</option>
+            <select id="sort-select" aria-label="Sort by" class="text-xs font-mono bg-pure border border-rule focus:border-ink px-3 py-2.5 text-ink focus:outline-none">
+              <option value="name">Name</option>
+              <option value="deepWork">Work hours ↓</option>
               <option value="sleep">Sleep ↓</option>
               <option value="wake">Wake Time ↑</option>
               <option value="era">Era</option>
@@ -372,8 +373,9 @@
           </div>
         </div>
 
-        <!-- Filter Rows -->
-        <div class="space-y-3 pt-1">
+        <details id="search-filters">
+          <summary>Filters<span id="filter-summary"></span></summary>
+          <div class="space-y-3 pt-1">
           <div class="flex flex-wrap items-center gap-1.5" id="profession-filters" role="group" aria-label="Filter by profession"></div>
 
           <div class="flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-2.5 border-t border-rule/80">
@@ -399,7 +401,9 @@
             <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle mr-1">Habits</span>
             <div class="flex flex-wrap items-center gap-1.5" id="habit-filters" role="group" aria-label="Filter by daily habits"></div>
           </div>
-        </div>
+          </div>
+          <button id="show-matches" class="small-action" type="button">Show results</button>
+        </details>
       </div>
 
       <!-- Hairline Architectural Gallery Grid -->
@@ -410,7 +414,7 @@
       <!-- Empty Filter State -->
       <div id="directory-empty" class="hidden py-16 text-center border border-rule bg-pure">
         <p class="font-editorial text-2xl text-ink">No matching routines in the archive.</p>
-        <p class="text-xs text-muted mt-1.5">Adjust your search or clear active habit filters.</p>
+        <p class="text-xs text-muted mt-1.5">Try another name or activity, or reset the filters.</p>
         <button id="empty-reset-btn" type="button" class="mt-5 font-mono text-[11px] uppercase tracking-[0.12em] px-4 py-2 bg-ink text-paper hover:bg-catWork transition-colors">
           Reset All Filters
         </button>

@@ -309,7 +309,7 @@ async function shareComparison() {
   }
 }
 
-function getFilteredFigures() {
+function getFilteredFigures(matches = new Map()) {
   const q = normalizeSearch(state.searchQuery);
   let list = FIGURES.filter(f => {
     if (state.selectedProfession !== 'All' && f.profession !== state.selectedProfession) return false;
@@ -323,14 +323,18 @@ function getFilteredFigures() {
       if (!f.habits.includes(h)) return false;
     }
     if (q) {
-      const hay = searchText(f);
-      if (!hay.includes(q)) return false;
+      const match = searchMatch(f, q);
+      if (!match) return false;
+      matches.set(f.id, match);
     }
     return true;
   });
 
   list = list.slice().sort((a, b) => {
-    if (state.sortBy === 'name') return a.name.localeCompare(b.name);
+    if (state.sortBy === 'name') {
+      const rank = q ? matches.get(a.id).rank - matches.get(b.id).rank : 0;
+      return rank || a.name.localeCompare(b.name);
+    }
     if (state.sortBy === 'deepWork') return computeTotals(b.schedule)['Work'] - computeTotals(a.schedule)['Work'];
     if (state.sortBy === 'sleep') return computeTotals(b.schedule)['Sleep'] - computeTotals(a.schedule)['Sleep'];
     if (state.sortBy === 'wake') return mainSleep(a).wake - mainSleep(b).wake;
@@ -417,7 +421,7 @@ function renderComparison() {
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-download-ics="${escapeHtml(f.id)}" title="Download .ics" aria-label="Download ${escapeHtml(f.name)} calendar (.ics)" class="font-mono text-[10px] px-1.5 py-1 border border-transparent hover:border-rule text-subtle hover:text-ink transition-colors">
-                ICS
+                .ics
               </button>
               <button type="button" data-remove-compare="${escapeHtml(f.id)}" title="Remove" aria-label="Remove ${escapeHtml(f.name)}" class="p-1 text-subtle hover:text-catWork transition-colors">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>
@@ -457,7 +461,7 @@ function renderComparison() {
       }).join('');
 
       html += `
-        <div class="pt-4 pb-2 bg-paper/60 -mx-4 sm:-mx-6 px-4 sm:px-6 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2.5 md:gap-6 items-center">
+        <div class="pt-4 pb-2 bg-paper/60 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-2.5 md:gap-6 items-center">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="w-1.5 h-1.5 bg-catWork inline-block"></span>
@@ -495,6 +499,7 @@ function renderComparison() {
     });
   }
 
+  renderMoment();
   const overlayBtn = document.getElementById('toggle-overlay-btn');
   const overlayControls = document.getElementById('user-overlay-controls');
   overlayBtn.setAttribute('aria-pressed', String(state.userOverlayEnabled));
@@ -575,12 +580,13 @@ function renderFilters() {
   }
   el('sleep-pattern').value = state.sleepPattern;
   el('other-periods').checked = state.otherPeriods;
-  const hasActiveFilter = state.sleepPattern !== 'all' || state.otherPeriods ||
-    state.searchQuery.trim() !== '' ||
-    state.selectedProfession !== 'All' ||
-    state.selectedChronotype !== 'All' ||
-    state.selectedTier !== 'All' ||
-    state.selectedHabits.size > 0;
+  const filters = [state.selectedProfession, state.selectedChronotype, state.selectedTier]
+    .filter(value => value !== 'All');
+  if (state.sleepPattern !== 'all') filters.push(el('sleep-pattern').selectedOptions[0].text);
+  if (state.otherPeriods) filters.push('Other periods');
+  filters.push(...state.selectedHabits);
+  el('filter-summary').textContent = filters.length ? ' · ' + filters.join(', ') : '';
+  const hasActiveFilter = filters.length > 0 || state.searchQuery.trim() !== '' || state.sortBy !== 'name';
   const hasAny = hasActiveFilter || state.onlySaved || state.highlightedCategory !== null;
   document.getElementById('reset-filters-btn').classList.toggle('hidden', !hasAny);
   document.getElementById('search-clear-btn').classList.toggle('hidden', state.searchQuery === '');
@@ -611,15 +617,23 @@ function renderFilters() {
 // RENDER: FEATURE 1 · HAIRLINE GALLERY DIRECTORY
 // =========================================================================
 function renderDirectory() {
-  const filtered = getFilteredFigures();
+  const matches = new Map();
+  const filtered = getFilteredFigures(matches);
   const grid = document.getElementById('directory-grid');
+  const focused = grid.contains(document.activeElement) ? document.activeElement : null;
+  const row = focused?.closest('article');
+  const index = row ? Array.from(grid.children).indexOf(row) : -1;
+  const actionName = focused?.getAttributeNames().find(name => name.startsWith('data-'));
+  const expanded = new Set(Array.from(grid.querySelectorAll('details[open]'), d => d.closest('article').dataset.person));
   const emptyEl = document.getElementById('directory-empty');
   const filterKey = JSON.stringify([state.searchQuery, state.selectedProfession, state.selectedChronotype,
     state.sleepPattern, state.otherPeriods, state.selectedTier, ...state.selectedHabits, state.onlySaved, state.sortBy]);
   if (filterKey !== state.filterKey) {
     state.filterKey = filterKey;
     state.pageLimit = 24;
+    expanded.clear();
   }
+  el('show-matches').textContent = 'Show ' + filtered.length + (filtered.length === 1 ? ' match' : ' matches');
   const remaining = filtered.length - state.pageLimit;
   el('more-results').hidden = remaining <= 0;
   el('more-results').textContent = remaining > 0 ? `Show ${Math.min(24, remaining)} more · ${remaining} remaining` : '';
@@ -630,6 +644,7 @@ function renderDirectory() {
   if (filtered.length === 0) {
     grid.innerHTML = '';
     emptyEl.classList.remove('hidden');
+    if (focused) el('empty-reset-btn').focus();
     return;
   }
 
@@ -646,8 +661,9 @@ function renderDirectory() {
       return `<div style="width:${w}%;background-color:${color};" class="h-full ${pattern(b)} ${dimCls} border-r border-paper/30 last:border-r-0 transition-opacity" title="${escapeHtml(formatRange(b.start, b.end))}: ${escapeHtml(b.title)}"></div>`;
     }).join('');
 
+    const match = matches.get(f.id);
     return `
-      <article>
+      <article data-person="${escapeHtml(f.id)}">
         <div>
           <button type="button" class="routine-name" data-open-detail="${f.id}">${escapeHtml(f.name)}</button>
           <p>${escapeHtml(f.years)} · ${escapeHtml(f.profession)}</p>
@@ -658,10 +674,11 @@ function renderDirectory() {
         </div>
         <div class="actions">
           <button type="button" data-toggle-save="${f.id}" aria-pressed="${isSaved}">${isSaved ? 'Saved' : 'Save'}</button>
-          <button type="button" data-download-ics="${f.id}" aria-label="Download .ics for ${escapeHtml(f.name)}">.ics</button>
+          <button type="button" data-download-ics="${f.id}" aria-label="Calendar for ${escapeHtml(f.name)} (.ics)">Calendar</button>
           <button type="button" data-toggle-compare="${f.id}" aria-pressed="${isCompared}">${isCompared ? 'Remove' : 'Compare'}</button>
         </div>
-        <details>
+        ${match?.excerpt ? `<p class="match-excerpt"><strong>${escapeHtml(match.label)}</strong> · ${escapeHtml(match.excerpt)}</p>` : ''}
+        <details ${expanded.has(f.id) ? 'open' : ''}>
           <summary>${escapeHtml(sleepLabel(f))} · ${coverage(f)}</summary>
           <p>${escapeHtml(f.bio)}</p>
           <p>${f.habits.map(escapeHtml).join(' · ')}</p>
@@ -669,6 +686,10 @@ function renderDirectory() {
         </details>
       </article>`;
   }).join('');
+  if (actionName && index >= 0) {
+    const next = grid.children[Math.min(index, grid.children.length - 1)];
+    next?.querySelector('[' + actionName + ']')?.focus({ preventScroll: true });
+  }
 }
 
 // =========================================================================
@@ -679,14 +700,17 @@ function openDetailDrawer(figureId, opener) {
   if (!f) return;
   const opening = !drawer.open;
   if (opening) {
-    const area = opener?.closest('#comparison-rows,#directory-grid,#stats-view');
+    const area = opener?.closest('#comparison-rows,#moment-rows,#directory-grid,#stats-view');
     drawerOrigin = { opener, area, id: figureId };
-    if (area?.id === 'comparison-rows') drawerList = state.compareIds.map(id => FIGURES.find(p => p.id === id));
+    if (area?.id === 'comparison-rows' || area?.id === 'moment-rows') drawerList = state.compareIds.map(id => FIGURES.find(p => p.id === id));
     else if (state.activeView === 'stats') drawerList = getScopedFigures();
     else drawerList = getFilteredFigures();
     if (!drawerList.includes(f)) drawerList = FIGURES;
   }
-  if (state.activeDetailId !== figureId) el('drawer-body').scrollTop = 0;
+  if (state.activeDetailId !== figureId) {
+    el('drawer-body').scrollTop = 0;
+    el('drawer-panel').scrollTop = 0;
+  }
   state.activeDetailId = figureId;
   syncRoute();
 
@@ -773,6 +797,10 @@ function openDetailDrawer(figureId, opener) {
       </button>
     </div>
 
+    <nav class="profile-jumps" aria-label="Profile sections">
+      <button type="button" data-jump="daily-schedule" class="index-link">Daily schedule</button>
+      <button type="button" data-jump="daily-sources" class="index-link">Sources</button>
+    </nav>
     <!-- Portrait & Bio -->
     <div class="flex gap-4 items-start">
       <div id="drawer-portrait-wrap" class="w-20 h-28 sm:w-32 sm:h-40 shrink-0 border border-ink bg-pure relative overflow-hidden flex flex-col items-center justify-center text-center select-none">
@@ -815,7 +843,7 @@ function openDetailDrawer(figureId, opener) {
     </div>
 
     <!-- Dedicated Schedule Source Citation -->
-    <div class="p-4 bg-pure border border-rule space-y-1.5">
+    <div id="daily-sources" tabindex="-1" class="p-4 bg-pure border border-rule space-y-1.5">
       <div class="flex items-center justify-between gap-2">
         <span class="font-mono text-xs text-catWork">References · ${evidenceKind(f)}</span>
       </div>
@@ -826,7 +854,7 @@ function openDetailDrawer(figureId, opener) {
       </p>
     </div>
 
-    <div class="space-y-2 pb-6">
+    <div id="daily-schedule" tabindex="-1" class="space-y-2 pb-6">
       <h3 class="font-mono text-[11px] uppercase tracking-[0.12em] pb-2 border-b border-ink">Reconstructed day</h3>
       <ul class="divide-y divide-rule">
         ${hourlyRows}
@@ -944,6 +972,8 @@ function applyCuratedTrio(key) {
 
 function resetAllFilters() {
   state.searchQuery = '';
+  state.sortBy = 'name';
+  el('sort-select').value = 'name';
   state.selectedProfession = 'All';
   state.selectedChronotype = 'All';
   state.sleepPattern = 'all';
@@ -956,6 +986,7 @@ function resetAllFilters() {
   renderFilters();
   renderComparison();
   renderDirectory();
+  el('search-input').focus();
 }
 
 // =========================================================================
@@ -1070,7 +1101,7 @@ function switchView(view) {
 
   syncRoute();
   if (state.activeView === 'stats') renderStatisticsView();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0 });
 }
 
 function calcPercentile(sortedArr, p) {
@@ -1303,7 +1334,7 @@ function renderStatisticsView() {
   // Common Chart.js styling
   const palette = getComputedStyle(document.documentElement);
   const ink = palette.getPropertyValue('--ink').trim();
-  const chartFont = { family: palette.getPropertyValue('--data-font').trim(), size: 14 };
+  const chartFont = { family: palette.getPropertyValue('--data-font').trim(), size: 15 };
   const gridColor = palette.getPropertyValue('--hair').trim();
   const tickColor = palette.getPropertyValue('--grey').trim();
 
@@ -2050,6 +2081,22 @@ function keepFocus(event, dialog) {
 function bindEvents() {
   bindAdditionalControls();
   const searchInput = document.getElementById('search-input');
+  const goToMatches = () => {
+    el('search-filters').open = false;
+    const first = el('directory-grid').querySelector('.routine-name') || el('empty-reset-btn');
+    first.focus({ preventScroll: true });
+    (first.closest('article') || el('directory-empty')).scrollIntoView({ block: 'nearest' });
+  };
+  el('show-matches').addEventListener('click', goToMatches);
+  searchInput.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape' && searchInput.value) el('search-clear-btn').click();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (getFilteredFigures().length === 1) el('directory-grid').querySelector('.routine-name').click();
+      else goToMatches();
+    }
+  });
   let searchTracked = false;
   searchInput.addEventListener('input', e => {
     if (!searchTracked && e.target.value) { searchTracked = true; sa_event('use_search'); }
@@ -2068,6 +2115,7 @@ function bindEvents() {
 
   document.getElementById('sort-select').addEventListener('change', e => {
     state.sortBy = e.target.value;
+    renderFilters();
     renderDirectory();
   });
 
@@ -2137,6 +2185,13 @@ function bindEvents() {
     });
   });
 
+  el('drawer-body').addEventListener('click', event => {
+    const jump = event.target.closest('[data-jump]');
+    if (!jump) return;
+    const target = el(jump.dataset.jump);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  });
   document.getElementById('drawer-close-btn').addEventListener('click', closeDetailDrawer);
   document.getElementById('drawer-backdrop').addEventListener('click', closeDetailDrawer);
   document.getElementById('drawer-prev-btn').addEventListener('click', () => stepDrawer(-1));
@@ -2157,7 +2212,7 @@ function bindEvents() {
   el('composite-info').addEventListener('click', e => inspectBlock(e.target.closest('[data-avg-idx]')));
 
   document.getElementById('back-to-top-btn').addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   });
   window.addEventListener('scroll', () => {
     const btn = document.getElementById('back-to-top-btn');
@@ -2177,8 +2232,7 @@ function bindEvents() {
     }
     if (e.key === '/' && !e.ctrlKey && !e.metaKey && !state.activeDetailId && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
       e.preventDefault();
-      if (state.activeView !== 'atlas') switchView('atlas');
-      searchInput.focus();
+      el('jump-index').click();
     }
   });
 
@@ -2306,6 +2360,7 @@ function bindReadingControls() {
     el('directory-section').scrollIntoView();
     el('search-input').focus({ preventScroll: true });
   });
+  el('browse-people').addEventListener('click', () => el('jump-index').click());
   document.querySelectorAll('[data-highlight-cat]').forEach(button => {
     button.querySelector('i').style.backgroundColor = purposes[button.dataset.highlightCat];
   });

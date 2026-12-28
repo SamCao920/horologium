@@ -1,13 +1,69 @@
 'use strict';
 
+const searchCache = new WeakMap();
+
+function searchIndex(f) {
+  if (searchCache.has(f)) return searchCache.get(f);
+  const parts = [];
+  const add = (label, value) => {
+    if (value) parts.push({ label, value, text: normalizeSearch(value) });
+  };
+  add('Name', f.name);
+  add('Profile', [f.profession, f.era, f.chronotype, f.years].join(' · '));
+  add('Habits', f.habits.join(' · '));
+  for (const b of f.schedule) {
+    add(formatHour(b.start), [b.title, b.detail, ...(b.tags || [])].filter(Boolean).join(' · '));
+  }
+  if (f.quoteStatus === 'verified') {
+    add('Quotation', f.quote);
+    add('Source', f.quoteSource);
+  }
+  add('Biography', f.bio);
+  add('Period', f.period);
+  add('Context', f.context);
+  for (const p of f.periods || []) {
+    add(p.label, p.note);
+    add('Source', p.source.citation);
+    add('Source', p.source.locator);
+  }
+  add('Source', f.source.citation);
+  add('Source', f.source.locator);
+  const index = { parts, text: parts.map(p => p.text).join(' ') };
+  searchCache.set(f, index);
+  return index;
+}
+
 function searchText(f) {
-  return normalizeSearch([
-    f.name, f.profession, f.era, f.chronotype, f.bio, f.context, f.period,
-    f.source.citation, f.source.locator, ...f.habits,
-    ...(f.quoteStatus === 'verified' ? [f.quote, f.quoteSource] : []),
-    ...(f.periods || []).flatMap(p => [p.label, p.note, p.source.citation, p.source.locator]),
-    ...f.schedule.flatMap(b => [b.title, b.detail, ...(b.tags || [])])
-  ].join(' '));
+  return searchIndex(f).text;
+}
+
+function searchMatch(f, query) {
+  const { parts, text } = searchIndex(f);
+  const name = parts[0].text;
+  if (name.includes(query)) return { rank: name === query ? 0 : 1 };
+  const phrase = text.includes(query);
+  const words = query.split(' ');
+  if (!phrase && !words.every(word => text.includes(word))) return null;
+  const part = parts.find(p => p.text.includes(query)) ||
+    parts.find(p => words.some(w => !name.includes(w) && p.text.includes(w)));
+  if (!part) return { rank: 1 };
+  const token = part.text.includes(query) ? query : words.find(w => !name.includes(w) && part.text.includes(w));
+  const start = Math.max(0, part.text.indexOf(token) - 50);
+  const end = start + Math.max(148, token.length + 70);
+  const excerpt = part.value.slice(start, end);
+  return {
+    rank: phrase ? 2 : 3, label: part.label,
+    excerpt: (start ? '…' : '') + excerpt + (end < part.value.length ? '…' : '')
+  };
+}
+
+function activityAt(schedule, minute) {
+  return schedule.find(b => Math.round(b.start * 60) <= minute && minute < Math.round(b.end * 60));
+}
+
+function stepClock(value, delta) {
+  const minutes = (parseClock(value) + delta + 1440) % 1440;
+  return pad2(Math.floor(minutes / 60)) + ':' + pad2(minutes % 60);
 }
 
 function activityEvidence(list, category = 'Work') {

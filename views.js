@@ -15,7 +15,83 @@ function periodNotes(f) {
   </section>`;
 }
 
+function renderMoment() {
+  const panel = el('at-time');
+  const rows = el('moment-rows');
+  const clock = el('moment');
+  const figures = state.compareIds.map(id => FIGURES.find(f => f.id === id)).filter(Boolean);
+  if (state.userOverlayEnabled) {
+    const schedule = buildUserScheduleBlocks();
+    if (schedule.length) figures.push({ name: 'Your schedule', schedule });
+  }
+  panel.hidden = !figures.length;
+  const active = panel.open && !panel.hidden && clock.value && clock.validity.valid;
+  el('comparison-rows').classList.toggle('inspecting-time', !!active);
+  if (!active) {
+    rows.textContent = clock.value ? '' : 'Enter a time to compare routines.';
+    return;
+  }
+  const minute = parseClock(clock.value);
+  el('comparison-rows').style.setProperty('--moment', (minute / 1440 * 100) + '%');
+  rows.innerHTML = figures.map(f => {
+    const b = activityAt(f.schedule, minute);
+    const label = f.id
+      ? '<button type="button" class="index-link" data-open-detail="' + escapeHtml(f.id) + '">' + escapeHtml(f.name) + '</button>'
+      : escapeHtml(f.name);
+    if (!b) return '<div><strong>' + label + '</strong><span>Activity unknown</span></div>';
+    const title = b.category === 'Unknown' ? 'Activity unknown' : b.title;
+    const note = f.id && b.category !== 'Unknown' ? ' · ' + timing(b, f) : '';
+    return '<div><strong>' + label + '</strong><span>' + escapeHtml(title) +
+      '<small>' + formatRange(b.start, b.end) + escapeHtml(note) + '</small></span></div>';
+  }).join('');
+}
+
+function bindMoment() {
+  const clock = el('moment');
+  el('at-time').addEventListener('toggle', renderMoment);
+  clock.addEventListener('input', renderMoment);
+  for (const [id, delta] of [['earlier', -30], ['later', 30]]) {
+    el(id).addEventListener('click', () => {
+      clock.value = stepClock(clock.value || '09:00', delta);
+      renderMoment();
+    });
+  }
+  el('at-now').addEventListener('click', () => {
+    const now = new Date();
+    clock.value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    renderMoment();
+  });
+}
+
+function bindReader() {
+  const reader = el('reader');
+  const root = document.documentElement;
+  const close = () => {
+    reader.open = false;
+    reader.querySelector('summary').focus({ preventScroll: true });
+  };
+  for (const input of reader.querySelectorAll('input')) {
+    if (root.dataset[input.name] === input.value) input.checked = true;
+    input.addEventListener('change', () => {
+      root.dataset[input.name] = input.value;
+      try { localStorage.setItem('hours-' + input.name, input.value); } catch {}
+    });
+  }
+  el('reader-done').addEventListener('click', close);
+  reader.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); close(); }
+  });
+  document.addEventListener('click', event => {
+    if (!reader.contains(event.target)) reader.open = false;
+  });
+  document.addEventListener('focusin', event => {
+    if (!reader.contains(event.target)) reader.open = false;
+  });
+}
+
 function bindAdditionalControls() {
+  bindReader();
+  bindMoment();
   el('keep-comparison').addEventListener('click', () => {
     state.shared = false;
     persistState(true);
@@ -197,6 +273,21 @@ function renderCompositeInfo(blocks, list) {
     </details>`;
 }
 
+let chartLibrary;
+
+function loadCharts() {
+  if (!chartLibrary) {
+    chartLibrary = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+      script.onload = () => resolve(typeof Chart !== 'undefined');
+      script.onerror = () => resolve(false);
+      document.head.append(script);
+    });
+  }
+  return chartLibrary;
+}
+
 function makeChart(canvas, config) {
   const { labels, datasets } = config.data;
   const title = canvas.parentElement.parentElement.querySelector('h2')?.textContent || 'Chart';
@@ -215,13 +306,19 @@ function makeChart(canvas, config) {
   details.innerHTML = `<summary>View data table</summary>${dataTable(title, headings, rows)}`;
   canvas.parentElement.after(details);
   canvas.setAttribute('aria-hidden', 'true');
-  const available = typeof Chart !== 'undefined';
-  canvas.parentElement.hidden = !available;
-  if (!available) {
-    details.open = true;
-    return null;
-  }
-  return new Chart(canvas, config);
+  if (typeof Chart !== 'undefined') return new Chart(canvas, config);
+  canvas.parentElement.hidden = true;
+  let destroyed = false, instance;
+  loadCharts().then(available => {
+    if (destroyed) return;
+    if (!available) {
+      details.open = true;
+      return;
+    }
+    canvas.parentElement.hidden = false;
+    instance = new Chart(canvas, config);
+  });
+  return { destroy() { destroyed = true; instance?.destroy(); } };
 }
 
 function inspectBlock(segment) {
