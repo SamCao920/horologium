@@ -67,6 +67,17 @@ archive.push(
   },
   "originalSelection": true,
   "quoteStatus": "unverified",
+  "periods": [
+    {
+      "label": "A different laboratory day · 1896",
+      "note": "A reporter described a day at the lab from 8 a.m. until 8 p.m., sometimes extending to 11 p.m. or midnight. Breaks were not timed, so this account is shown separately.",
+      "source": {
+        "citation": "A Chat with Tesla",
+        "url": "https://teslauniverse.com/nikola-tesla/articles/chat-tesla",
+        "locator": "Contemporary account of laboratory hours"
+      }
+    }
+  ],
   "schedule": [
     {"start": 0, "end": 3, "category": "Work", "title": "Late-Night Laboratory Work", "detail": "Conducted high-voltage experiments and visualized machines in his mind until 3:00 AM."},
     {"start": 3, "end": 7, "category": "Sleep", "title": "Brief Overnight Sleep", "detail": "Slept only 3 to 4 hours, claiming occasional catnaps recharged his batteries."},
@@ -283,22 +294,23 @@ archive.push(
   "bio": "Austrian neurologist and founder of psychoanalysis who authored The Interpretation of Dreams.",
   "quote": "I cannot imagine life without work to be at all comfortable.",
   "quoteSource": "Letter to Oskar Pfister",
-  "context": "In Vienna at Berggasse 19, Freud ran an exacting clinical schedule, seeing patients for 55-minute hours all day, taking a brisk afternoon walk around the Ringstrasse, and writing his books from 10:00 PM until 1:00 AM.",
+  "context": "In Vienna, Freud began seeing patients at eight, broke for lunch at one and resumed around three. Most days consultations ended at nine. These windows include short breaks between appointments.",
   "source": {
-    "citation": "Ernest Jones, The Life and Work of Sigmund Freud (1953); Mason Currey, Daily Rituals (2013)",
-    "url": "https://toc.library.ethz.ch/objects/pdf03/e65_978-0-330-51249-7_01.pdf#page=2",
-    "locator": "Mason Currey, Daily Rituals, Picador (ISBN 9780330512497), p. 38. Contents only"
+    "citation": "Freud Museum London, Freud’s Daily Routine",
+    "url": "https://www.freud.org.uk/2024/04/17/freuds-daily-routine/",
+    "locator": "Morning consultations, lunchtime and the afternoon return"
   },
   "originalSelection": true,
   "quoteStatus": "unverified",
+  "period": "Clinical practice at Berggasse 19, Vienna",
   "schedule": [
     {"start": 0, "end": 1, "category": "Work", "title": "Midnight Psychoanalytic Writing", "detail": "Wrote books, case studies, and letters until 1:00 AM."},
     {"start": 1, "end": 7, "category": "Sleep", "title": "Overnight Sleep", "detail": "Slept 6 hours before his barber arrived each morning."},
     {"start": 7, "end": 8, "category": "Meals", "title": "Breakfast & Barber Trim", "detail": "Had his beard trimmed daily and ate a quick breakfast."},
-    {"start": 8, "end": 13, "category": "Work", "title": "Morning Clinical Patients", "detail": "Conducted five consecutive 55-minute analytic sessions."},
+    {"start": 8, "end": 13, "category": "Work", "title": "Morning Clinical Patients", "detail": "Conducted five consecutive 55-minute analytic sessions.", "reported": true},
     {"start": 13, "end": 14, "category": "Meals", "title": "Punctual Family Lunch", "detail": "Dined with his family at 1:00 PM sharp."},
-    {"start": 14, "end": 15, "category": "Exercise", "title": "Brisk Ringstrasse Walk", "detail": "Walked rapidly around Vienna to buy cigars and clear his mind."},
-    {"start": 15, "end": 21, "category": "Work", "title": "Afternoon & Evening Patients", "detail": "Conducted consultations and analytic sessions until 9:00 PM."},
+    {"start": 14, "end": 15, "category": "Personal", "title": "Errands and personal time", "detail": "Lunch and errands shared the period from one to three. The division is estimated."},
+    {"start": 15, "end": 21, "category": "Work", "title": "Afternoon & Evening Patients", "detail": "Conducted consultations and analytic sessions until 9:00 PM.", "reported": true},
     {"start": 21, "end": 22, "category": "Meals", "title": "Supper & Family Tarock", "detail": "Ate supper with family and occasionally played cards or walked with his wife."},
     {"start": 22, "end": 24, "category": "Work", "title": "Late-Night Study Writing", "detail": "Retreated to his antiquities-filled study at 10:00 PM to write."}
   ]

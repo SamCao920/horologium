@@ -4,10 +4,10 @@
 
 ## Using the atlas
 
-- Compare up to three profiles. Adding a fourth lets you choose whom to replace. Copy link shares only profile IDs and the definition of work.
-- Search without accents. Press `/` to focus search. In a profile, use the arrow keys to move within the list you opened and Escape to return.
-- Add your own schedule, optionally deduct lunch, and check net work before exporting. Local storage keeps your settings, bookmarks and comparison, including an empty selection.
-- Preview a personal schedule, a profile or a composite day before downloading an iCalendar file. The default is a single calendar day. Optional repeats cover 7 or 30 days including the first day. Times are local to the calendar, with overnight blocks split at midnight. Unknown and unscheduled time stays free.
+- Compare up to three profiles. Adding a fourth lets you choose whom to replace. Copy link shares only profile IDs and the definition of work. Opening a shared comparison leaves your saved choices in place until you explicitly save it. Profile and statistics links include the work definition. Statistics links also retain the sample and composite subgroup.
+- Search names, habits, verified quotations, source locators and activities without accents. Results load 24 at a time. Use the arrow keys on a timeline, or open the list of time blocks below it. Press `/` to focus search. In a profile, use the arrow keys to move within the list you opened and Escape to return.
+- Add your own schedule, optionally deduct lunch, and check net work before exporting. The closest routines compare overlap divided by combined time (the union), weighting work and sleep equally. Matching runs in the browser. Local storage keeps your settings, bookmarks and comparison, including an empty selection.
+- Preview a personal schedule, a profile or a composite day before downloading an iCalendar file. The default is a single calendar day. Optional repeats cover 7 or 30 days including the first day. Times are local to the calendar, with overnight blocks split at midnight. Unknown and unscheduled time stays free. Historical and composite events default to free. Personal events default to busy. Check “Work only” to limit the export to work under the current definition. “Reserve this time” controls availability. Each download uses new event IDs, so importing the same routine twice can create duplicates.
 
 ## Reading the evidence
 
@@ -28,7 +28,13 @@ Examples include [Angelou’s hotel routine](https://www.theparisreview.org/inte
 
 Each minute has one primary purpose. Movement and other secondary tags add context without increasing totals. “Primary craft” counts blocks assigned to the person’s central activity. “All professional work” also includes other duties, day jobs and inseparable mixed blocks. This distinction is editorial. Missing habit tags can reflect incomplete documentation.
 
-A session joins adjacent work blocks, including across midnight. Daily totals and longest sessions each give one observation per person. The pooled median gives one observation per session. The main sleep is the longest episode after joining midnight boundaries unless a record specifies `mainSleepStart`. Bedtimes are ordered from noon to noon. First work is the next work onset after waking. The composite shows the most frequent activity at each half-hour midpoint and can differ from the mean durations below it.
+A session joins adjacent work blocks, including across midnight. Daily totals and longest sessions each give one observation per person. The pooled median gives one observation per session. Split sleep means at least two modeled sleep episodes. It is independent of chronotype and the napping habit. The main sleep is the longest episode after joining midnight boundaries unless a record specifies `mainSleepStart`. Bedtimes are ordered from noon to noon. First work is the next work onset after waking. The composite shows the most frequent activity at each half-hour midpoint and can differ from the mean durations below it.
+
+The composite percentages average the leading activity’s share across checkpoints. The continuous count requires the same person to have that activity for the entire block. Stripes identify ties, and the table lists all leaders. Calendar export requires a strict majority to agree throughout each exported interval. A representative day maximizes the mean time spent on the same activity as the other people in the group, including sleep.
+
+The paired medians use only people eligible under both work definitions. The range shows the smallest and largest medians after removing one observation at a time. For groups of fewer than five, the era panel lists each person individually. Every chart has an equivalent data table.
+
+Work coverage divides reported work time by all modeled work time for that sample and definition. Expand the result to see the contributing intervals and sources. Separate accounts of other periods appear in profiles and do not count as additional observations.
 
 ## Development
 
@@ -37,6 +43,7 @@ Serve the repository root as static files with `python3 -m http.server 8000`. No
 - `index.html` defines the views and loads the scripts in order.
 - `data/*.js` contains readable records grouped by field. Times are decimal hours from 0 to 24. Each block starts where the previous block ends. Use `Unknown` for an explicit gap. Add `reported: true` only after checking the cited passage and recording its locator and period.
 - `core.js` contains the shared calculations, schedule validation and [iCalendar](https://www.rfc-editor.org/rfc/rfc5545.html) serialization.
+- `routines.js` computes evidence, comparisons, composites and shareable state. `views.js` renders supporting controls and tables.
 - `app.js` renders the page, manages navigation and stores preferences.
 - Run `node --test` with Node.js 20 or later. The regression suite uses built-in modules and reads the same data scripts as the page. Update the archive-size assertion when intentionally adding or removing profiles.
 

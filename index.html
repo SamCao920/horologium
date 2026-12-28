@@ -32,11 +32,11 @@
             pure: '#FFFFFF',
             ink: '#111110',
             muted: '#635E57',
-            subtle: '#8E887F',
+            subtle: '#675F55',
             rule: '#DDD7CC',
             ruleStrong: '#111110',
             catSleep: '#18283E',
-            catWork: '#C83E2B',
+            catWork: '#B53523',
             catExercise: '#1D684E',
             catLeisure: '#D49A2A',
             catMeals: '#7A475D',
@@ -64,7 +64,7 @@
       transition: opacity 120ms ease, filter 120ms ease;
     }
     .timeline-segment:hover,
-    .timeline-segment:focus-visible {
+    [role="slider"]:focus-visible .timeline-current {
       filter: brightness(1.16);
       outline: 1.5px solid #111110;
       outline-offset: -1px;
@@ -113,6 +113,40 @@
     #action-fields ol { max-height:34dvh; overflow:auto; }
     #action-fields li { padding:.45rem 0; border-bottom:1px solid #dedad1; font-size:.8rem }
     #action-fields li time { display:block; color:#635e57; font-variant-numeric:tabular-nums }
+    #action-fields input[type=checkbox] { display:inline-block; width:1rem; height:1rem; vertical-align:middle; margin:0 .35rem 0 0 }
+    #calendar-options label { padding:.4rem 0 }
+    [hidden] { display:none!important }
+    .analysis, .time-list, #directory-grid article, #comparison-rows [role=slider] { scroll-margin-top:8rem }
+    [role=slider] { container-type:inline-size }
+    @container (max-width: 420px) {
+      .timeline-segment span:not(.tied) { font-size:8px; letter-spacing:0; padding:0 .08rem }
+    }
+    .time-list summary, .analysis summary { cursor:pointer; padding:.5rem 0; text-decoration:underline; text-underline-offset:3px }
+    .time-list summary { min-height:44px; padding:.75rem 0 }
+    .time-list details, .analysis tr { border-bottom:1px solid #ddd7cc }
+    .time-list details p { padding:0 0 .75rem }
+    .time-list time { font-variant-numeric:tabular-nums }
+    .analysis, .time-list { min-width:0; max-width:100%; font-size:.825rem; line-height:1.55; overflow-wrap:anywhere }
+    .analysis table { width:100%; text-align:left; font-variant-numeric:tabular-nums }
+    .analysis td, .analysis th { padding:.5rem .5rem .5rem 0; vertical-align:top; overflow-wrap:normal }
+    .analysis .table-scroll { max-height:22rem; overflow:auto }
+    .analysis thead { position:sticky; top:0; color:#111110; background:#f8f6f1 }
+    .analysis details button, .analysis .person button { font:inherit; text-align:left }
+    .analysis details p + p { margin-top:.5rem }
+    .analysis .note { color:#635e57; font-size:.78rem }
+    .analysis summary:focus-visible, .time-list summary:focus-visible { outline:2px solid #111110; outline-offset:-2px }
+    .timeline-segment { flex:none; min-width:0; border:none!important; box-shadow:inset -1px 0 #ffffff60 }
+    .timeline-segment span { background:#111110cc; color:#fff; position:relative; padding:0 .2rem; max-width:100% }
+    .timeline-segment .tied { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(125deg,transparent 0 4px,#ffffff80 4px 7px); padding:0 }
+    [role="slider"]:focus-visible { outline:2px solid #111110; outline-offset:2px }
+    .skip-directory { position:absolute; clip-path:inset(50%) }
+    .skip-directory:focus { position:relative; clip-path:none }
+    .text-catLeisure { color:#865900!important }
+    .analysis .group-row { display:grid; grid-template-columns:minmax(0,1.5fr) 1fr 1fr; gap:1rem; align-items:baseline }
+    @media(max-width:540px) {
+      .analysis .group-row { grid-template-columns:1fr 1fr; gap:.4rem }
+      .analysis .group-row>:first-child { grid-column:1/-1 }
+    }
     #action-confirm { background:#111110; color:white }
     button:disabled,input:disabled { opacity:.55; cursor:default }
     #drawer-panel { max-height:100dvh }
@@ -237,6 +271,7 @@
         </div>
       </div>
       <p id="kpi-scope" class="mt-2 text-[11px] text-muted"></p>
+      <div class="analysis" id="atlas-evidence"></div>
       </div>
     </section>
 
@@ -279,7 +314,7 @@
             id="shuffle-compare-btn"
             data-simple-event="shuffle_compare"
             type="button"
-            title="Compare 3 random contrasting chronotypes"
+            title="Compare 3 random contrasting routines"
             class="text-xs font-mono uppercase tracking-[0.1em] px-3 py-2 border border-rule bg-pure text-ink hover:border-ink transition-colors"
           >
             Shuffle 3
@@ -295,7 +330,10 @@
           </button>
         </div>
       </div>
-
+      <div id="shared-note" hidden class="text-sm">Shared changes stay in this link.
+        <button type="button" id="keep-comparison" class="small-action">Save this comparison and work mode</button>
+        <button type="button" id="restore-comparison" class="small-action">Return to mine</button>
+      </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
         <label class="inline-flex flex-wrap gap-2 items-center font-mono text-[11px]">Count
         <select data-work-mode class="small-action normal-case">
@@ -359,6 +397,7 @@
           <span id="user-net" role="status"></span>
         </div>
         <div id="user-overlap-summary" class="pt-3 border-t border-rule flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted"></div>
+        <div id="match-list" class="analysis"></div>
       </div>
 
       <!-- Synchronized 24-Hour Grid -->
@@ -395,6 +434,7 @@
             <span>Select an interval to see its activity, timing and source.</span>
           </div>
         </div>
+        <div id="time-list" class="time-list"></div>
       </div>
     </section>
 
@@ -407,6 +447,7 @@
       </div>
       <p class="text-xs text-muted">The original selection keeps the archive’s former “Time-Anchored” group after exclusions. Its days include estimates. Daily totals and longest sessions count each person once. The per-session median pools all sessions.</p>
       <div id="homepage-findings-grid" class="grid grid-cols-1 md:grid-cols-3 gap-px bg-rule border border-rule"></div>
+      <div class="analysis" id="patterns-evidence"></div>
     </section>
 
     <!-- FEATURE 1: MINIMALIST FILTERABLE DIRECTORY -->
@@ -435,7 +476,8 @@
             <input
               id="search-input"
               type="text"
-              placeholder="Filter by name, discipline, habit, quote, or source… (press /)"
+              aria-label="Search people, habits, verified quotes, activities or sources"
+              placeholder="Search people, habits, quotes, activities or sources… (/)"
               class="w-full pl-10 pr-9 py-2.5 text-sm bg-pure border border-rule focus:border-ink text-ink placeholder:text-subtle focus:outline-none transition-colors"
             />
             <button
@@ -486,6 +528,14 @@
               <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle mr-1">Chronotype</span>
               <div class="flex flex-wrap items-center gap-1.5" id="chronotype-filters" role="group" aria-label="Filter by chronotype"></div>
             </div>
+            <label class="text-xs">Modeled sleep
+              <select class="small-action" id="sleep-pattern">
+                <option value="all">Any pattern</option>
+                <option value="single">One episode</option>
+                <option value="split">Split sleep (biphasic or more)</option>
+              </select>
+            </label>
+            <label class="text-xs"><input type="checkbox" id="other-periods"> Has other life periods</label>
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle mr-1">Evidence</span>
               <div class="flex flex-wrap items-center gap-1.5" id="tier-filters" role="group" aria-label="Filter by evidence"></div>
@@ -500,7 +550,9 @@
       </div>
 
       <!-- Hairline Architectural Gallery Grid -->
+      <a href="#directory-end" class="skip-directory" id="skip-directory">Skip directory results</a>
       <div id="directory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-rule bg-paper"></div>
+      <button type="button" class="small-action" id="more-results" hidden></button>
 
       <!-- Empty Filter State -->
       <div id="directory-empty" class="hidden py-16 text-center border border-rule bg-pure">
@@ -510,6 +562,7 @@
           Reset All Filters
         </button>
       </div>
+      <div id="directory-end" tabindex="-1" class="text-xs"><button id="return-search" class="underline">Back to filters</button></div>
     </section>
     </div>
 
@@ -563,7 +616,7 @@
               <span id="avg-sched-n" class="font-mono text-[10px] px-2 py-0.5 border border-rule text-muted"></span>
             </div>
             <h2 class="font-editorial text-2xl sm:text-3xl font-normal text-ink mt-1">Most common activity by time</h2>
-            <p class="text-xs text-muted mt-0.5">Each half hour shows its most common activity. The bar can differ from the means below. The subgroup applies only to this panel.</p>
+            <p class="text-xs text-muted mt-0.5">The bar shows the leading activity at each half-hour midpoint. People can change from one checkpoint to the next. The subgroup applies only to this panel.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -580,7 +633,10 @@
               <optgroup label="By Chronotype">
                 <option value="chrono:Early Bird">Early Birds</option>
                 <option value="chrono:Night Owl">Night Owls</option>
-                <option value="chrono:Biphasic Sleeper">Biphasic Sleepers</option>
+                <option value="chrono:Unclassified">Unclassified timing</option>
+              </optgroup>
+              <optgroup label="By modeled sleep">
+                <option value="sleep:split">Split sleep</option>
               </optgroup>
               <optgroup label="By Era">
                 <option value="era:Renaissance & Enlightenment">Renaissance &amp; Enlightenment</option>
@@ -596,7 +652,7 @@
               </optgroup>
             </select>
             <button type="button" id="export-avg-ics-btn" class="font-mono text-[10px] uppercase tracking-[0.12em] px-3 py-2 bg-ink text-paper hover:bg-catWork transition-colors">
-              Export .ICS
+              Export majority intervals (.ics)
             </button>
           </div>
         </div>
@@ -614,13 +670,15 @@
 
         <!-- Subgroup Typical Cadence Metrics -->
         <div id="avg-sched-metrics" class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-rule border border-rule"></div>
+        <div id="composite-info" class="analysis space-y-2"></div>
       </section>
 
       <!-- Headline Repeatable Finding + Methodology Disclosure -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-pure border-l-4 border-catWork border-t border-r border-b border-rule p-5 space-y-2">
           <div class="font-mono text-[10px] uppercase tracking-[0.16em] text-catWork">Daily hours and uninterrupted sessions</div>
-          <div id="stats-headline-finding" class="space-y-2 font-editorial text-xl sm:text-2xl text-ink leading-snug"></div>
+          <div id="stats-headline-finding" class="analysis space-y-2 text-ink leading-snug"></div>
+          <div id="stats-evidence" class="analysis"></div>
         </div>
         <div class="lg:col-span-5 bg-paperAlt/60 border border-rule p-5 space-y-1.5 text-xs text-muted leading-relaxed">
           <div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink">Methodology &amp; Data Provenance</div>
@@ -709,10 +767,11 @@
 
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">08 / Historical Shift</span>
+            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">08 / Era samples</span>
             <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Routines Across Historical Eras</h2>
           </div>
           <div class="relative h-72"><canvas id="chart-era"></canvas></div>
+          <div class="analysis" id="small-eras"></div>
         </div>
       </section>
 
@@ -721,7 +780,8 @@
         <div class="bg-pure border border-rule p-5 sm:p-6 space-y-4">
           <div class="border-b border-rule pb-3">
             <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">09 / Chronotype Comparison</span>
-            <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">Early Birds vs. Night Owls vs. Biphasic</h2>
+            <h2 class="font-editorial text-2xl font-normal text-ink mt-0.5">By sleep timing</h2>
+            <p class="text-xs text-muted">Split sleep is counted separately from sleep timing. A napping habit may be absent from the modeled day.</p>
           </div>
           <div id="stats-chronotype-table" class="overflow-x-auto"></div>
         </div>
@@ -945,6 +1005,8 @@
   <script defer src="data/philosophers.js"></script>
   <script defer src="data/leaders.js"></script>
   <script defer src="data/arts.js"></script>
+  <script defer src="routines.js"></script>
+  <script defer src="views.js"></script>
   <script defer src="app.js"></script>
 <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
 <script async src="https://scripts.simpleanalyticscdn.com/auto-events.js"></script>

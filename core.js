@@ -22,7 +22,8 @@ function projectedDay(figure, mode) {
     ...b, purpose: b.category,
     category: mode === 'all' && b.category === 'Other work' ? 'Work' : b.category
   }));
-  return { ...figure, schedule };
+  const chronotype = figure.chronotype === 'Biphasic Sleeper' ? 'Unclassified' : figure.chronotype;
+  return { ...figure, schedule, chronotype, sleepEpisodes: intervals(schedule, 'Sleep').length };
 }
 
 function emptyTotals() {
@@ -183,8 +184,8 @@ function formatDuration(h) {
   return Math.floor(minutes / 60) + 'h' + (minutes % 60 ? ' ' + minutes % 60 + 'm' : '');
 }
 
-function calendarBlocks(figure) {
-  return figure.schedule.filter(b => b.category !== 'Unknown' && b.scheduled !== false);
+function calendarBlocks(figure, { workOnly = false } = {}) {
+  return figure.schedule.filter(b => b.category !== 'Unknown' && b.scheduled !== false && (!workOnly || b.category === 'Work'));
 }
 
 function icsEscape(value) {
@@ -206,7 +207,14 @@ function foldLine(line) {
   return out;
 }
 
-function generateICS(figure, date, count = 1) {
+function calendarPreview(figure, options = {}) {
+  const blocks = calendarBlocks(figure, options);
+  const hours = blocks.reduce((n, b) => n + b.end - b.start, 0);
+  const busy = options.busy ?? (figure.id === 'personal');
+  return { blocks, busy, busyHours: busy ? hours : 0 };
+}
+
+function generateICS(figure, date, count = 1, options = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || ![1, 7, 30].includes(count)) throw Error('Choose a date and duration.');
   const [y, m, d] = date.split('-').map(Number);
   const base = new Date(Date.UTC(y, m - 1, d));
@@ -216,11 +224,15 @@ function generateICS(figure, date, count = 1) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z';
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Horologium//Daily Routines//EN',
     'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + icsEscape(figure.name)];
-  for (const block of calendarBlocks(figure)) {
+  const { blocks, busy } = calendarPreview(figure, options);
+  if (!blocks.length) throw Error('No matching events to export.');
+  const exportId = crypto.randomUUID();
+  for (const block of blocks) {
     const start = clock(block.start);
     const status = figure.exclusion || (block.reported ? 'Reported interval' : figure.source ? 'Reconstruction' : '');
     const detail = [block.detail, status, figure.period, figure.source?.citation, figure.source?.locator, figure.source?.url].filter(Boolean).join(' · ');
-    lines.push('BEGIN:VEVENT', 'UID:' + figure.id + '-' + start + '-' + count + '@horologium.atlas',
+    lines.push('BEGIN:VEVENT', 'UID:' + exportId + '-' + start + '@horologium-9bi.pages.dev',
+      'TRANSP:' + (busy ? 'OPAQUE' : 'TRANSPARENT'),
       'DTSTAMP:' + stamp, 'DTSTART:' + start, 'DTEND:' + clock(block.end));
     if (count > 1) lines.push('RRULE:FREQ=DAILY;COUNT=' + count);
     lines.push('SUMMARY:' + icsEscape(figure.name + ' · ' + block.title),

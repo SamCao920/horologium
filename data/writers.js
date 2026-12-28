@@ -61,6 +61,17 @@ archive.push(
   "originalSelection": true,
   "quoteStatus": "verified",
   "period": "Novel drafting, interview published in 2004",
+  "periods": [
+    {
+      "label": "First novels · jazz club years",
+      "note": "Murakami recalled finishing work at the club around 2 a.m. and writing at the kitchen table. Later, when drafting a novel full time, he started around 4 a.m.",
+      "source": {
+        "citation": "The Underground Worlds of Haruki Murakami, The New Yorker",
+        "url": "https://www.newyorker.com/culture/the-new-yorker-interview/the-underground-worlds-of-haruki-murakami",
+        "locator": "Interview on owning a jazz club and writing the first two books"
+      }
+    }
+  ],
   "schedule": [
     {"start": 0, "end": 4, "category": "Sleep", "title": "Overnight Sleep", "detail": "Murakami described getting up at four while writing a novel.", "reported": true},
     {"start": 4, "end": 10, "category": "Work", "title": "Uninterrupted Novel Writing", "detail": "He reported five to six hours. The six-hour duration shown here is an editorial estimate."},
@@ -198,19 +209,20 @@ archive.push(
   "bio": "Victorian novelist and social critic who created Oliver Twist, A Christmas Carol, and Great Expectations.",
   "quote": "If I could not walk far and fast, I think I should just explode and perish.",
   "quoteSource": "Letter to John Forster",
-  "context": "Dickens required total silence in his study from 9:00 AM to 2:00 PM, averaging 2,000 words a day with blue ink and a goose-quill pen. Promptly at 2:00 PM, he embarked on a vigorous three-hour, 10-to-12-mile walk across London or Kent to observe characters.",
+  "context": "By the middle of his career Dickens usually worked at his desk from nine to two. The duration of the later walk is an estimate.",
   "source": {
-    "citation": "John Forster, The Life of Charles Dickens (1872–1874); Mason Currey, Daily Rituals (2013)",
-    "url": "https://toc.library.ethz.ch/objects/pdf03/e65_978-0-330-51249-7_01.pdf#page=4",
-    "locator": "Mason Currey, Daily Rituals, Picador (ISBN 9780330512497), p. 160. Contents only"
+    "citation": "Dickens at Work, volume 1",
+    "url": "https://api.pageplace.de/preview/DT0400.9781134543991_A23779062/preview-9781134543991_A23779062.pdf#page=24",
+    "locator": "Discussion of Dickens’s habits at the desk"
   },
   "originalSelection": true,
   "quoteStatus": "unverified",
+  "period": "Middle of his writing career",
   "schedule": [
     {"start": 0, "end": 7, "category": "Sleep", "title": "Overnight Sleep", "detail": "Slept facing north, convinced it aligned him with Earth's magnetic currents."},
     {"start": 7, "end": 8, "category": "Leisure", "title": "Morning Ablutions & Prep", "detail": "Dressed neatly and reviewed notes."},
     {"start": 8, "end": 9, "category": "Meals", "title": "Breakfast", "detail": "Breakfasted promptly at 8:00 AM."},
-    {"start": 9, "end": 14, "category": "Work", "title": "Study Writing Session", "detail": "Wrote in complete silence at his desk, arranging small figurines in exact order."},
+    {"start": 9, "end": 14, "category": "Work", "title": "Study Writing Session", "detail": "Wrote in complete silence at his desk, arranging small figurines in exact order.", "reported": true},
     {"start": 14, "end": 17, "category": "Exercise", "title": "Three-Hour Brisk Walk", "detail": "Walked 10 to 12 miles through London streets or Kent countryside, plotting scenes."},
     {"start": 17, "end": 18, "category": "Leisure", "title": "Rest & Freshening Up", "detail": "Returned home energized and prepared for dinner."},
     {"start": 18, "end": 19.5, "category": "Meals", "title": "Family Dinner", "detail": "Dined with family and frequent literary guests."},
@@ -383,19 +395,40 @@ archive.push(
   "quoteSource": "Notebooks of Franz Kafka",
   "context": "Kafka worked at an insurance institute in Prague. This reconstruction separates his six hours at the office from a late session of fiction writing that continues past midnight.",
   "source": {
-    "citation": "Franz Kafka, Letters to Felice (1967); Mason Currey, Daily Rituals (2013)",
-    "url": "https://toc.library.ethz.ch/objects/pdf03/e65_978-0-330-51249-7_01.pdf#page=3",
-    "locator": "Mason Currey, Daily Rituals, Picador (ISBN 9780330512497), p. 82. Contents only"
+    "citation": "Zadie Smith, F. Kafka, Everyman, The New York Review of Books (2008)",
+    "url": "https://www.nybooks.com/articles/2008/07/17/f-kafka-everyman/",
+    "locator": "Discussion of the single shift, lunch and afternoon sleep"
   },
   "originalSelection": true,
   "quoteStatus": "unverified",
+  "period": "Workers’ Accident Insurance Institute, Prague",
+  "periods": [
+    {
+      "label": "Earlier insurance job",
+      "note": "At Assicurazioni Generali he described twelve-hour shifts. His later insurance post left the afternoon free after 2:30 p.m.",
+      "source": {
+        "citation": "Zadie Smith, F. Kafka, Everyman, The New York Review of Books (2008)",
+        "url": "https://www.nybooks.com/articles/2008/07/17/f-kafka-everyman/",
+        "locator": "Discussion of the single shift, lunch and afternoon sleep"
+      }
+    },
+    {
+      "label": "The Judgment · 22–23 September 1912",
+      "note": "One exceptional night he wrote from 10 p.m. to 6 a.m. The eight-hour session is kept separate from his routine.",
+      "source": {
+        "citation": "Franz Kafka, diary, 23 September 1912",
+        "url": "https://www.cambridge.org/core/books/franz-kafka-in-context/writing/3EADE78BBC00ED34EE02B36EF5DDFEC6",
+        "locator": "Diary excerpt in Franz Kafka in Context, chapter 6"
+      }
+    }
+  ],
   "schedule": [
     {"start": 0, "end": 2.5, "category": "Work", "title": "Late-Night Fiction Writing", "detail": "Wrote intensely in his quiet room after his family had gone to sleep."},
     {"start": 2.5, "end": 8, "category": "Sleep", "title": "Short Overnight Sleep", "detail": "Slept fitfully for 5.5 hours before his office job."},
     {"start": 8, "end": 8.5, "category": "Meals", "title": "Quick Breakfast", "detail": "Simple breakfast before walking to the insurance institute."},
-    {"start": 8.5, "end": 14.5, "category": "Other work", "title": "Insurance Institute Day Job", "detail": "Worked a continuous 6-hour shift drafting legal and safety reports."},
-    {"start": 14.5, "end": 15.5, "category": "Meals", "title": "Afternoon Lunch", "detail": "Ate lunch at his parents' apartment."},
-    {"start": 15.5, "end": 19.5, "category": "Sleep", "title": "Afternoon Recovery Sleep", "detail": "Slept for several hours to build energy for his nocturnal writing."},
+    {"start": 8.5, "end": 14.5, "category": "Other work", "title": "Insurance Institute Day Job", "detail": "Worked a continuous 6-hour shift drafting legal and safety reports.", "reported": true},
+    {"start": 14.5, "end": 15.5, "category": "Meals", "title": "Afternoon Lunch", "detail": "Ate lunch at his parents' apartment.", "reported": true},
+    {"start": 15.5, "end": 19.5, "category": "Sleep", "title": "Afternoon Recovery Sleep", "detail": "Slept for several hours to build energy for his nocturnal writing.", "reported": true},
     {"start": 19.5, "end": 21, "category": "Exercise", "title": "Calisthenics & Evening Walk", "detail": "Practiced J. P. Müller's calisthenics and walked through Prague."},
     {"start": 21, "end": 22, "category": "Meals", "title": "Family Dinner", "detail": "Ate a vegetarian dinner with his family."},
     {"start": 22, "end": 23, "category": "Leisure", "title": "Journaling & Reading", "detail": "Wrote letters or diary entries while waiting for the house to quiet."},
@@ -967,21 +1000,22 @@ archive.push(
   "bio": "American satirist and novelist who wrote Slaughterhouse-Five and Cat's Cradle.",
   "quote": "I do pushups and sit-ups every morning, and swim for half an hour.",
   "quoteSource": "Letter to his wife Jane, 1965",
-  "context": "In a famous 1965 letter, Vonnegut laid out his exact daily schedule: waking at 5:30 AM, working until 8:00 AM, eating breakfast, working until 10:00 AM, walking into town for mail, swimming at the pool, and finishing the day with cocktails and reading.",
+  "context": "Vonnegut described writing from 5:30 to eight, then returning to work after breakfast until ten. His errands and swim occupied the rest of the morning.",
   "source": {
-    "citation": "Kurt Vonnegut, Letters (ed. Dan Wakefield, 2012); Mason Currey, Daily Rituals (2013)",
-    "url": "https://writing.uiowa.edu/news-archive/2012/11/kurt-vonneguts-homesick-letter-his-wife-huffington-post",
-    "locator": "University of Iowa, background on letters from Iowa City"
+    "citation": "Kurt Vonnegut, letter to Jane Vonnegut, 1965",
+    "url": "https://www.bookishelf.com/daily-routines-of-famous-writers/",
+    "locator": "Reproduced letter, section on Kurt Vonnegut"
   },
   "originalSelection": true,
   "quoteStatus": "unverified",
+  "period": "Iowa City, 1965 letter to Jane Vonnegut",
   "schedule": [
     {"start": 0, "end": 5.5, "category": "Sleep", "title": "Overnight Sleep", "detail": "Slept until 5:30 AM."},
-    {"start": 5.5, "end": 8, "category": "Work", "title": "Early Morning Writing", "detail": "Typed fiction in the quiet hours before breakfast."},
+    {"start": 5.5, "end": 8, "category": "Work", "title": "Early Morning Writing", "detail": "Typed fiction in the quiet hours before breakfast.", "reported": true},
     {"start": 8, "end": 8.5, "category": "Meals", "title": "Breakfast & Coffee", "detail": "Ate breakfast and drank coffee."},
-    {"start": 8.5, "end": 10, "category": "Work", "title": "Second Writing Block", "detail": "Returned to his typewriter until 10:00 AM."},
+    {"start": 8.5, "end": 10, "category": "Work", "title": "Second Writing Block", "detail": "He reported finishing at ten. The restart time after breakfast is estimated."},
     {"start": 10, "end": 11, "category": "Exercise", "title": "Walk into Town", "detail": "Walked to the post office and local shops."},
-    {"start": 11, "end": 12, "category": "Exercise", "title": "Pool Swim & Pushups", "detail": "Swam for half an hour after morning pushups and sit-ups."},
+    {"start": 11, "end": 12, "category": "Exercise", "title": "Swim and return home", "detail": "He described a half-hour swim. The rest of this hour includes travel and checking mail."},
     {"start": 12, "end": 13.5, "category": "Meals", "title": "Lunch & Mail", "detail": "Returned home at 11:45 AM to read mail and eat lunch."},
     {"start": 13.5, "end": 17.5, "category": "Other work", "title": "Teaching / Afternoon Revisions", "detail": "Taught writing workshops or revised manuscripts."},
     {"start": 17.5, "end": 19, "category": "Leisure", "title": "Cocktails & Jazz", "detail": "Unwound with drinks and music."},
@@ -3263,19 +3297,20 @@ archive.push(
   "bio": "American science fiction and fantasy master who wrote A Wizard of Earthsea and The Left Hand of Darkness.",
   "quote": "5:30 a.m. — wake up and lie there and think. 6:15 — get up and eat breakfast. 7:15 — get to work writing.",
   "quoteSource": "The Paris Review & Daily Rituals: Women at Work",
-  "context": "In a famously exact breakdown of her Portland routine, Le Guin woke at 5:30 AM to think in bed, wrote steadily from 7:15 AM until noon, handled correspondence and housework in the afternoon, and kept evenings strictly free for family and reading.",
+  "context": "Le Guin described thinking in bed before breakfast, then writing from 7:15 until noon. Her afternoons could include reading, correspondence and housework.",
   "source": {
-    "citation": "John Wray, 'Ursula K. Le Guin, The Art of Fiction No. 221,' The Paris Review (2013); Mason Currey, Women at Work (2019)",
-    "url": "https://www.theparisreview.org/interviews/6253/the-art-of-fiction-no-221-ursula-k-le-guin",
-    "locator": "The Paris Review, The Art of Fiction No. 221"
+    "citation": "Ursula K. Le Guin, 1988 interview, collected in The Last Interview and Other Conversations",
+    "url": "https://www.openculture.com/2019/01/ursula-k-le-guins-daily-routine-the-discipline-that-fueled-her-imagination.html",
+    "locator": "Open Culture, account of the morning through lunch"
   },
   "originalSelection": true,
   "quoteStatus": "unverified",
+  "period": "Morning routine described in a 1988 interview",
   "schedule": [
     {"start": 0, "end": 5.5, "category": "Sleep", "title": "Overnight Sleep", "detail": "Slept steadily in Portland, Oregon."},
-    {"start": 5.5, "end": 6.25, "category": "Leisure", "title": "Thinking in Bed", "detail": "Lay awake for 45 minutes letting scenes assemble quietly."},
-    {"start": 6.25, "end": 7.25, "category": "Meals", "title": "Breakfast", "detail": "Ate breakfast and made coffee."},
-    {"start": 7.25, "end": 12, "category": "Work", "title": "Morning Writing Session", "detail": "Wrote fiction, poetry, and essays uninterrupted from 7:15 AM to noon."},
+    {"start": 5.5, "end": 6.25, "category": "Leisure", "title": "Thinking in Bed", "detail": "Lay awake for 45 minutes letting scenes assemble quietly.", "reported": true},
+    {"start": 6.25, "end": 7.25, "category": "Meals", "title": "Breakfast", "detail": "Ate breakfast and made coffee.", "reported": true},
+    {"start": 7.25, "end": 12, "category": "Work", "title": "Morning Writing Session", "detail": "Wrote fiction, poetry, and essays uninterrupted from 7:15 AM to noon.", "reported": true},
     {"start": 12, "end": 13, "category": "Meals", "title": "Lunch", "detail": "Midday lunch."},
     {"start": 13, "end": 15, "category": "Leisure", "title": "Reading & Rest", "detail": "Read books and rested."},
     {"start": 15, "end": 17, "category": "Other work", "title": "Correspondence & Business", "detail": "Answered letters and managed publishing business."},

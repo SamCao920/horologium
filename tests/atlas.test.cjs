@@ -170,3 +170,153 @@ test('daily work, longest sessions and pooled sessions have distinct denominator
   assert.deepEqual(all.filter(f => f.sleep === mostSleep).map(f => f.id).sort(),
     ['albert-einstein', 'josephine-baker', 'thomas-hobbes', 'yayoi-kusama']);
 });
+
+const allDays = archive.map(f => projectedDay(f, 'all'));
+const full = byScope(allDays, 'all');
+const originalScience = byScope(allDays, 'clocked').filter(f => f.profession === 'Science & Medicine');
+
+test('composite checkpoint averages differ from continuous coverage', () => {
+  const afternoon = buildCompositeSchedule(originalScience).find(b => b.start === 14.5);
+  assert.deepEqual([afternoon.category, afternoon.end, afternoon.n], ['Work', 19, 10]);
+  assert.deepEqual(afternoon.slots.map(s => s.counts.Work), [3, 5, 6, 6, 7, 8, 7, 6, 4]);
+  assert.equal(afternoon.pct, 58);
+  assert.equal(afternoon.throughout, 0);
+  assert.deepEqual(afternoon.slots.at(-1).leaders, ['Work', 'Meals']);
+  assert.equal(afternoon.tied, true);
+  const other = buildCompositeSchedule(full).find(b => b.start === 14);
+  assert.deepEqual([other.category, other.end, other.pct, other.throughout, other.n], ['Work', 18.5, 52, 19, 246]);
+  assert.deepEqual(buildCompositeSchedule([]), []);
+});
+
+test('calendar consensus requires the same majority throughout each event', () => {
+  for (const list of [full, originalScience]) {
+    const blocks = buildCompositeSchedule(list);
+    assert.equal(blocks.flatMap(b => b.slots).length, 48);
+    const events = consensusSchedule(blocks, list);
+    assert.ok(events.length);
+    for (const event of events) {
+      const duration = event.end - event.start;
+      const voters = list.filter(f => computeCategoryOverlap(f.schedule, [event], event.category) === duration);
+      assert.ok(voters.length > list.length / 2);
+    }
+  }
+  const split = point => ({ schedule: [
+    { start: 0, end: point, category: 'Work' }, { start: point, end: 24, category: 'Sleep' }
+  ] });
+  const two = [split(0.4), split(1)];
+  const result = consensusSchedule(buildCompositeSchedule(two), two);
+  assert.deepEqual(result.map(b => [b.start, b.end]), [[1, 24]]);
+});
+
+test('representatives use exact boundaries and include ties', () => {
+  const winners = representativeDays(originalScience);
+  assert.deepEqual(winners.map(x => [x.f.id, formatDuration(x.hours)]), [['henri-poincare', '13h 23m']]);
+  const writers = full.filter(f => f.profession === 'Writers');
+  assert.equal(representativeDays(writers)[0].f.id, 'bernard-malamud');
+  assert.equal(representativeDays(writers.slice(0, 2)).length, 2);
+  assert.deepEqual(representativeDays(writers.slice(0, 1)), []);
+  const own = get('charles-darwin').schedule;
+  const top = closestSchedules(own, allDays)[0];
+  assert.equal(top.score, 1);
+  assert.equal(top.f.id, 'charles-darwin');
+});
+
+test('the same people contribute to both definitions and omission ranges', () => {
+  const matched = matchedWork(archive, 'clocked');
+  for (const [field, n, all, craft] of [['Writers', 65, 6, 5], ['Science & Medicine', 10, 7.75, 4.75]]) {
+    const rows = matched.filter(x => x.f.profession === field);
+    assert.equal(rows.length, n);
+    assert.equal(calcStats(rows.map(r => r.all)).median, all);
+    assert.equal(calcStats(rows.map(r => r.craft)).median, craft);
+    if (n === 10) assert.deepEqual(medianRange(rows.map(r => r.craft)), [4, 5.5]);
+  }
+  assert.equal(medianRange([1]), null);
+  const evidence = activityEvidence(full);
+  assert.deepEqual([evidence.people.length, evidence.checked, evidence.total, evidence.percent], [14, 70.25, 1947.5, '3.6']);
+  assert.equal(byScope(allDays, 'reported').length, 16);
+  assert.ok(!activityEvidence(byScope(archive.map(f => projectedDay(f, 'craft')), 'all'))
+    .people.some(r => r.f.id === 'franz-kafka'));
+});
+
+test('duration, clock evidence, sleep pattern and habit remain separate', () => {
+  assert.deepEqual(metrics('chuck-close').sessions, [3, 3]);
+  assert.equal(reportedHours(get('chuck-close')), 7);
+  const meditation = get('david-lynch').schedule.filter(b => b.title.endsWith('meditation'));
+  assert.deepEqual(meditation.map(b => Math.round((b.end - b.start) * 60)), [20, 20]);
+  assert.ok(meditation.every(b => !b.reported));
+  assert.equal(get('franz-kafka').sleepEpisodes, 2);
+  assert.equal(get('franz-kafka').chronotype, 'Night Owl');
+  assert.ok(get('josephine-baker').habits.includes('Napper'));
+  assert.equal(get('josephine-baker').sleepEpisodes, 1);
+  for (const f of archive) {
+    for (const p of f.periods || []) {
+      assert.ok(p.label && p.note && p.source.locator && p.source.citation);
+      assert.equal(new URL(p.source.url).protocol, 'https:');
+    }
+  }
+});
+
+test('search covers verified words, locators, periods and activity titles', () => {
+  for (const [query, id] of [['I have kept a hotel room', 'maya-angelou'], ['Heinz Klaus Strick', 'henri-poincare'],
+    ['Sandwalk', 'charles-darwin'], ['Assicurazioni Generali', 'franz-kafka']]) {
+    assert.ok(searchText(get(id)).includes(normalizeSearch(query)));
+  }
+  const unverified = get('chuck-close');
+  assert.equal(searchText(unverified).includes(normalizeSearch(unverified.quote)), false);
+});
+
+test('calendar recurrence, free and busy flags, work-only filtering and unique IDs', () => {
+  const date = '2027-01-03';
+  const f = get('charles-darwin');
+  const user = { name: 'My schedule', id: 'personal', schedule: personalDay(classic) };
+  const later = { ...user, schedule: personalDay({ ...classic, workEnd: '18:00' }) };
+  const consensus = { name: 'Group', id: 'average-group', schedule: consensusSchedule(buildCompositeSchedule(full), full) };
+  for (const count of [1, 7, 30]) {
+    for (const figure of [user, f, consensus]) {
+      const ics = generateICS(figure, date, count);
+      const entries = ics.split('BEGIN:VEVENT').slice(1);
+      assert.ok(entries.length);
+      for (const event of entries) {
+        assert.ok(event.includes(figure === user ? 'TRANSP:OPAQUE' : 'TRANSP:TRANSPARENT'));
+        assert.equal(event.includes('RRULE'), count > 1);
+        if (count > 1) assert.ok(event.includes('COUNT=' + count));
+      }
+    }
+    const options = { workOnly: true, busy: true };
+    assert.equal(calendarPreview(f).busyHours, 0);
+    assert.equal(calendarPreview(f, options).busyHours, 4);
+    assert.equal(calendarPreview(user, { busy: false }).busyHours, 0);
+    const events = generateICS(f, date, count, options).split('BEGIN:VEVENT').slice(1);
+    assert.equal(events.length, 3);
+    assert.ok(events.every(e => e.includes('TRANSP:OPAQUE') && e.includes('CATEGORIES:Work')));
+    const uid = profile => generateICS(profile, date, count, options).match(/UID:([^\r]+)/)[1];
+    assert.notEqual(uid(user), uid(later));
+  }
+  assert.throws(() => generateICS({ schedule: [] }, date));
+});
+
+test('a bookmark in a shared comparison leaves saved preferences alone', () => {
+  const mine = { compareIds: ['marcel-proust', 'franz-kafka', 'glenn-gould'], workMode: 'all' };
+  const pair = viewFromHash('#compare=charles-darwin%2Cmaya-angelou&work=craft', mine, [], archive);
+  assert.deepEqual(pair.compareIds, ['charles-darwin', 'maya-angelou']);
+  assert.deepEqual(savedView(pair, mine, false), mine);
+  assert.deepEqual(savedView(pair, mine, true), mine);
+  const accepted = savedView({ ...pair, shared: false }, mine, true);
+  assert.equal(accepted.workMode, 'craft');
+  assert.deepEqual(accepted.compareIds, pair.compareIds);
+  assert.deepEqual(viewFromHash('', mine, [], archive).compareIds, mine.compareIds);
+});
+
+test('profiles and statistics keep the work definition and composite subgroup on reload', () => {
+  const mine = { compareIds: [], workMode: 'craft' };
+  const group = 'prof:Science & Medicine';
+  const view = { activeView: 'stats', statsScope: 'clocked', workMode: 'all', avgSubgroup: group };
+  const restored = viewFromHash(viewHash(view), mine, [group], archive);
+  for (const key of Object.keys(view)) assert.equal(restored[key], view[key]);
+  const hash = viewHash({ activeView: 'atlas', workMode: 'all', activeDetailId: 'henri-poincare' });
+  const profile = viewFromHash(hash, mine, [], archive);
+  assert.equal(profile.workMode, 'all');
+  assert.equal(profile.figure, 'henri-poincare');
+  assert.equal(savedView(profile, mine, false).workMode, 'craft');
+  assert.equal(viewFromHash('#stats&group=oops', mine, [group], archive).avgSubgroup, 'all');
+});

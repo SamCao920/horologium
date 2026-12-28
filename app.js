@@ -17,7 +17,7 @@ const PROFESSIONS = [
   'Arts, Design & Music',
 ];
 
-const CHRONOTYPES = ['All', 'Early Bird', 'Night Owl', 'Biphasic Sleeper'];
+const CHRONOTYPES = ['All', 'Early Bird', 'Night Owl', 'Unclassified'];
 
 const HABITS = [
   'Daily Walker',
@@ -49,6 +49,9 @@ const state = {
   searchQuery: '',
   selectedProfession: 'All',
   selectedChronotype: 'All',
+  sleepPattern: 'all',
+  otherPeriods: false,
+  pageLimit: 24,
   selectedTier: 'All',
   selectedHabits: new Set(),
   onlySaved: false,
@@ -89,14 +92,17 @@ function loadPersistedState() {
   } catch (_) {}
 }
 
-function persistState() {
+let preferences;
+
+function persistState(rememberMode = false) {
   if (state.shared) syncRoute();
+  preferences = savedView(state, preferences, rememberMode);
   try {
     localStorage.setItem('horologium_v2_state', JSON.stringify({
       savedIds: Array.from(state.savedIds),
-      compareIds: state.compareIds,
+      compareIds: preferences.compareIds,
       userSchedule: state.userSchedule,
-      workMode: state.workMode,
+      workMode: preferences.workMode,
     }));
   } catch (_) {}
 }
@@ -212,22 +218,11 @@ function buildUserScheduleBlocks() {
   }
 }
 
-function computeCategoryOverlap(schedA, schedB, category) {
-  let overlap = 0;
-  for (const a of schedA) {
-    if (a.category !== category) continue;
-    for (const b of schedB) {
-      if (b.category !== category) continue;
-      const s = Math.max(a.start, b.start);
-      const e = Math.min(a.end, b.end);
-      if (e > s) overlap += (e - s);
-    }
-  }
-  return overlap;
-}
 
 function promptAction(heading, fields, confirm, run) {
+  el('action-confirm').disabled = false;
   el('action-heading').textContent = heading;
+  el('action-fields').onchange = null;
   el('action-fields').innerHTML = fields;
   el('action-confirm').textContent = confirm;
   el('action-form').onsubmit = event => {
@@ -242,8 +237,8 @@ function promptAction(heading, fields, confirm, run) {
 }
 
 function previewCalendar(f) {
-  const blocks = calendarBlocks(f);
-  if (!blocks.length) return;
+  if (!calendarBlocks(f).length) return;
+  const options = fields => ({ workOnly: fields.has('workOnly'), busy: fields.has('busy') });
   const d = new Date();
   d.setDate(d.getDate() + 1);
   const tomorrow = [d.getFullYear(), pad2(d.getMonth() + 1), pad2(d.getDate())].join('-');
@@ -254,11 +249,13 @@ function previewCalendar(f) {
       <option value="7">Daily for 7 days</option>
       <option value="30">Daily for 30 days</option>
     </select></label>
-    <p>${blocks.length} events per day in local time. Overnight events split at midnight. Unknown and unscheduled time stays free.</p>
-    <ol tabindex="0">${blocks.map(b => `<li><time>${formatRange(b.start, b.end)}</time>${escapeHtml(b.title)} · ${escapeHtml(b.category)}${f.source && f.id.indexOf('average-') !== 0 ? ' · ' + timing(b, f) : ''}</li>`).join('')}</ol>
-    <p>${f.id === 'personal' ? 'Net work · ' + formatDuration(computeTotals(blocks).Work) : workLabel(computeTotals(blocks))}</p>`,
+    <div id="calendar-options">
+      <label><input type="checkbox" name="workOnly"> Work only · ${modeNameForCalendar(f)}</label>
+      <label><input type="checkbox" name="busy" ${f.id === 'personal' ? 'checked' : ''}> Reserve this time</label>
+    </div>
+    <div id="calendar-preview" aria-live="polite" class="space-y-2"></div>`,
   'Download .ics', fields => {
-    const content = generateICS(f, fields.get('date'), Number(fields.get('count')));
+    const content = generateICS(f, fields.get('date'), Number(fields.get('count')), options(fields));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
     a.download = f.id + '-routine.ics';
@@ -267,6 +264,25 @@ function previewCalendar(f) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+  const form = el('action-form');
+  const update = () => {
+    const data = new FormData(form);
+    const { blocks, busyHours } = calendarPreview(f, options(data));
+    el('action-confirm').disabled = !blocks.length;
+    const total = busyHours * Number(data.get('count'));
+    el('calendar-preview').innerHTML = blocks.length ? `
+      <p><strong>${formatDuration(busyHours)} busy per day · ${formatDuration(total)} total</strong></p>
+      <p>${blocks.length} events per day in local time. Overnight blocks split at midnight. Gaps stay free.</p>
+      <ol tabindex="0">${blocks.map(b => `<li><time>${formatRange(b.start, b.end)}</time>${escapeHtml(b.title)} · ${escapeHtml(b.category)}${f.source && f.id.indexOf('average-') !== 0 ? ' · ' + timing(b, f) : ''}</li>`).join('')}</ol>
+      <p>${formatDuration(computeTotals(blocks).Work)} work per day</p>`
+      : 'No matching events. Clear “Work only” to include other activities.';
+  };
+  el('action-fields').onchange = update;
+  update();
+}
+
+function modeNameForCalendar(f) {
+  return f.id === 'personal' ? 'net work' : modeName();
 }
 
 function downloadFigureICS(id) {
@@ -294,13 +310,16 @@ function getFilteredFigures() {
   let list = FIGURES.filter(f => {
     if (state.selectedProfession !== 'All' && f.profession !== state.selectedProfession) return false;
     if (state.selectedChronotype !== 'All' && f.chronotype !== state.selectedChronotype) return false;
+    if (state.sleepPattern === 'split' && f.sleepEpisodes < 2) return false;
+    if (state.sleepPattern === 'single' && f.sleepEpisodes !== 1) return false;
+    if (state.otherPeriods && !f.periods?.length) return false;
     if (state.selectedTier !== 'All' && evidenceKind(f) !== state.selectedTier) return false;
     if (state.onlySaved && !state.savedIds.has(f.id)) return false;
     for (const h of state.selectedHabits) {
       if (!f.habits.includes(h)) return false;
     }
     if (q) {
-      const hay = normalizeSearch([f.name, f.profession, f.era, f.chronotype, f.bio, f.source.citation, ...f.habits].join(' '));
+      const hay = searchText(f);
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -350,6 +369,9 @@ function renderComparison() {
   const selectedFigures = state.compareIds
     .map(id => FIGURES.find(f => f.id === id))
     .filter(Boolean);
+  el('shared-note').hidden = !state.shared;
+  renderTimeList(selectedFigures, userBlocks);
+  renderMatches(userBlocks);
 
   if (!selectedFigures.length && !userBlocks.length) {
     rowsEl.innerHTML = '';
@@ -366,8 +388,7 @@ function renderComparison() {
         const showLabel = widthPct >= 11;
         const dimCls = state.highlightedCategory && state.highlightedCategory !== b.category ? 'seg-dimmed' : '';
         return `
-          <button
-            type="button"
+          <div aria-hidden="true"
             data-inspect-person="${escapeHtml(f.id)}"
             data-inspect-idx="${idx}"
             class="timeline-segment ${pattern(b)} ${dimCls} relative h-full border-r border-pure/45 last:border-r-0 flex items-center justify-center overflow-hidden cursor-pointer"
@@ -375,7 +396,7 @@ function renderComparison() {
           title="${escapeHtml(f.name)} · ${formatRange(b.start, b.end)} · ${escapeHtml(b.title)} · ${timing(b, f)}"
           >
             ${showLabel ? `<span class="font-mono text-[9px] uppercase tracking-[0.08em] text-white/95 truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
-          </button>
+          </div>
         `;
       }).join('');
 
@@ -391,7 +412,7 @@ function renderComparison() {
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-download-ics="${escapeHtml(f.id)}" title="Download .ics" aria-label="Download ${escapeHtml(f.name)} calendar" class="font-mono text-[10px] px-1.5 py-1 border border-transparent hover:border-rule text-subtle hover:text-ink transition-colors">
+              <button type="button" data-download-ics="${escapeHtml(f.id)}" title="Download .ics" aria-label="Download ${escapeHtml(f.name)} calendar (.ics)" class="font-mono text-[10px] px-1.5 py-1 border border-transparent hover:border-rule text-subtle hover:text-ink transition-colors">
                 ICS
               </button>
               <button type="button" data-remove-compare="${escapeHtml(f.id)}" title="Remove" aria-label="Remove ${escapeHtml(f.name)}" class="p-1 text-subtle hover:text-catWork transition-colors">
@@ -419,8 +440,7 @@ function renderComparison() {
         const showLabel = widthPct >= 11;
         const dimCls = state.highlightedCategory && state.highlightedCategory !== b.category ? 'seg-dimmed' : '';
         return `
-          <button
-            type="button"
+          <div aria-hidden="true"
             data-inspect-person="__user__"
             data-inspect-idx="${idx}"
             class="timeline-segment ${dimCls} relative h-full border-r border-pure/50 last:border-r-0 flex items-center justify-center overflow-hidden cursor-pointer"
@@ -428,7 +448,7 @@ function renderComparison() {
             title="Your Schedule · ${escapeHtml(formatRange(b.start, b.end))} · ${escapeHtml(b.title)}"
           >
             ${showLabel ? `<span class="font-mono text-[9px] uppercase tracking-[0.08em] text-white/95 truncate px-1 pointer-events-none">${escapeHtml(b.category)}</span>` : ''}
-          </button>
+          </div>
         `;
       }).join('');
 
@@ -465,6 +485,10 @@ function renderComparison() {
     }
 
     rowsEl.innerHTML = html;
+    const names = selectedFigures.map(f => f.name).concat('Your schedule');
+    rowsEl.querySelectorAll('[data-inspect-idx="0"]').forEach((segment, i) => {
+      bindTimeline(segment.parentElement, names[i]);
+    });
   }
 
   const overlayBtn = document.getElementById('toggle-overlay-btn');
@@ -485,6 +509,9 @@ function renderComparison() {
 // RENDER: FILTER BUTTONS
 // =========================================================================
 function renderFilters() {
+  const focused = document.activeElement;
+  const filter = focused?.getAttributeNames().find(name => name.startsWith('data-filter-'));
+  const value = filter && focused.getAttribute(filter);
   const profContainer = document.getElementById('profession-filters');
   profContainer.innerHTML = PROFESSIONS.map(prof => {
     const count = prof === 'All' ? FIGURES.length : FIGURES.filter(f => f.profession === prof).length;
@@ -493,8 +520,8 @@ function renderFilters() {
       ? 'bg-ink text-paper border-ink'
       : 'bg-pure text-ink border-rule hover:border-ink';
     return `
-      <button type="button" data-filter-profession="${escapeHtml(prof)}" class="font-mono text-[11px] uppercase tracking-[0.08em] px-3 py-1.5 border transition-colors ${cls}">
-        ${escapeHtml(prof)} <span class="opacity-60 ml-1">${count}</span>
+      <button type="button" aria-pressed="${active}" data-filter-profession="${escapeHtml(prof)}" class="font-mono text-[11px] uppercase tracking-[0.08em] px-3 py-1.5 border transition-colors ${cls}">
+        ${escapeHtml(prof)} <span class="ml-1">${count}</span>
       </button>
     `;
   }).join('');
@@ -506,7 +533,7 @@ function renderFilters() {
       ? 'bg-catSleep text-white border-catSleep'
       : 'bg-transparent text-muted border-rule hover:border-ink hover:text-ink';
     return `
-      <button type="button" data-filter-chronotype="${escapeHtml(ch)}" class="font-mono text-[11px] px-2.5 py-1 border transition-colors ${cls}">
+      <button type="button" aria-pressed="${active}" data-filter-chronotype="${escapeHtml(ch)}" class="font-mono text-[11px] px-2.5 py-1 border transition-colors ${cls}">
         ${escapeHtml(ch === 'All' ? 'All' : ch)}
       </button>
     `;
@@ -519,7 +546,7 @@ function renderFilters() {
       ? 'bg-ink text-paper border-ink'
       : 'bg-transparent text-muted border-rule hover:border-ink hover:text-ink';
     return `
-      <button type="button" data-filter-tier="${escapeHtml(t)}" class="font-mono text-[11px] px-2.5 py-1 border transition-colors ${cls}">
+      <button type="button" aria-pressed="${active}" data-filter-tier="${escapeHtml(t)}" class="font-mono text-[11px] px-2.5 py-1 border transition-colors ${cls}">
         ${escapeHtml(t)}
       </button>
     `;
@@ -532,13 +559,19 @@ function renderFilters() {
       ? 'bg-catWork text-white border-catWork'
       : 'bg-transparent text-muted border-rule hover:border-ink hover:text-ink';
     return `
-      <button type="button" data-filter-habit="${escapeHtml(h)}" class="text-[11px] px-2.5 py-1 border transition-colors ${cls}">
+      <button type="button" aria-pressed="${active}" data-filter-habit="${escapeHtml(h)}" class="text-[11px] px-2.5 py-1 border transition-colors ${cls}">
         ${active ? '× ' : ''}${escapeHtml(h)}
       </button>
     `;
   }).join('');
 
-  const hasActiveFilter =
+  if (filter) {
+    const next = [...document.querySelectorAll(`[${filter}]`)].find(b => b.getAttribute(filter) === value);
+    next?.focus({ preventScroll: true });
+  }
+  el('sleep-pattern').value = state.sleepPattern;
+  el('other-periods').checked = state.otherPeriods;
+  const hasActiveFilter = state.sleepPattern !== 'all' || state.otherPeriods ||
     state.searchQuery.trim() !== '' ||
     state.selectedProfession !== 'All' ||
     state.selectedChronotype !== 'All' ||
@@ -577,6 +610,15 @@ function renderDirectory() {
   const filtered = getFilteredFigures();
   const grid = document.getElementById('directory-grid');
   const emptyEl = document.getElementById('directory-empty');
+  const filterKey = JSON.stringify([state.searchQuery, state.selectedProfession, state.selectedChronotype,
+    state.sleepPattern, state.otherPeriods, state.selectedTier, ...state.selectedHabits, state.onlySaved, state.sortBy]);
+  if (filterKey !== state.filterKey) {
+    state.filterKey = filterKey;
+    state.pageLimit = 24;
+  }
+  const remaining = filtered.length - state.pageLimit;
+  el('more-results').hidden = remaining <= 0;
+  el('more-results').textContent = remaining > 0 ? `Show ${Math.min(24, remaining)} more · ${remaining} remaining` : '';
 
   document.getElementById('results-count').textContent = String(filtered.length);
   document.getElementById('results-total').textContent = String(FIGURES.length);
@@ -588,7 +630,7 @@ function renderDirectory() {
   }
 
   emptyEl.classList.add('hidden');
-  grid.innerHTML = filtered.map((f, index) => {
+  grid.innerHTML = filtered.slice(0, state.pageLimit).map((f, index) => {
     const totals = computeTotals(f.schedule);
     const isCompared = state.compareIds.includes(f.id);
     const num = String(index + 1).padStart(3, '0');
@@ -603,7 +645,7 @@ function renderDirectory() {
 
     const habitsLine = f.habits.slice(0, 3).map(h =>
       `<span class="font-mono text-[10px] text-muted">${escapeHtml(h)}</span>`
-    ).join('<span class="text-rule">/</span>');
+    ).join('<span class="text-subtle">/</span>');
 
     const sourceHtml = sourceLink(f);
 
@@ -617,7 +659,7 @@ function renderDirectory() {
           <!-- Micro Index Header -->
           <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
             <span>${num} &middot; ${escapeHtml(f.profession)}</span>
-            <span>${escapeHtml(f.chronotype)}</span>
+            <span>${escapeHtml(sleepLabel(f))}</span>
           </div>
 
           <!-- Serif Name & Lifespan -->
@@ -725,7 +767,7 @@ function openDetailDrawer(figureId, opener) {
 
   document.getElementById('drawer-eyebrow').textContent = `${f.profession}  /  ${f.era}`;
   document.getElementById('drawer-title').textContent = f.name;
-  document.getElementById('drawer-years').textContent = `${f.years}  ·  ${f.chronotype}`;
+  document.getElementById('drawer-years').textContent = `${f.years}  ·  ${sleepLabel(f)}`;
 
   const totals = computeTotals(f.schedule);
   const isCompared = state.compareIds.includes(f.id);
@@ -814,7 +856,7 @@ function openDetailDrawer(figureId, opener) {
         <p id="drawer-portrait-credit" class="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-subtle"></p>
       </div>
     </div>
-
+    ${periodNotes(f)}
     <p class="text-sm">${escapeHtml(period(f))} · ${coverage(f)} · ${workLabel(totals)}</p>
     <div class="space-y-3">
       <h3 class="font-mono text-[10px] uppercase tracking-[0.12em]">24 hours · solid for reported times, hatched for estimates</h3>
@@ -947,12 +989,13 @@ function shuffleThreeContrasting() {
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const early = FIGURES.filter(f => f.chronotype === 'Early Bird');
   const owl = FIGURES.filter(f => f.chronotype === 'Night Owl');
-  const bi = FIGURES.filter(f => f.chronotype === 'Biphasic Sleeper');
-  state.compareIds = [pick(early).id, pick(owl).id, pick(bi).id];
+  const first = pick(early), second = pick(owl);
+  const bi = FIGURES.filter(f => f.sleepEpisodes > 1 && f !== first && f !== second);
+  state.compareIds = [first.id, second.id, pick(bi).id];
   persistState();
   renderComparison();
   renderDirectory();
-  showToast('Stacked 3 contrasting chronotypes.');
+  showToast('Stacked 3 contrasting routines.');
 }
 
 function applyCuratedTrio(key) {
@@ -974,6 +1017,8 @@ function resetAllFilters() {
   state.searchQuery = '';
   state.selectedProfession = 'All';
   state.selectedChronotype = 'All';
+  state.sleepPattern = 'all';
+  state.otherPeriods = false;
   state.selectedTier = 'All';
   state.selectedHabits.clear();
   state.onlySaved = false;
@@ -1137,60 +1182,13 @@ function getAverageSubgroupFigures(scoped) {
   if (sel === 'all') return { label: 'Everyone', list: scoped };
   const [kind, val] = sel.split(':');
   if (kind === 'prof') return { label: val, list: scoped.filter(f => f.profession === val) };
-  if (kind === 'chrono') return { label: val + 's', list: scoped.filter(f => f.chronotype === val) };
+  if (kind === 'sleep') return { label: 'Split sleep', list: scoped.filter(f => f.sleepEpisodes > 1) };
+  if (kind === 'chrono') return { label: val, list: scoped.filter(f => f.chronotype === val) };
   if (kind === 'era') return { label: val, list: scoped.filter(f => f.era === val) };
   if (kind === 'habit') return { label: val + 's', list: scoped.filter(f => f.habits.includes(val)) };
   return { label: 'Everyone', list: scoped };
 }
 
-function buildCompositeSchedule(list) {
-  if (!list.length) return [];
-  const cats = Object.keys(purposes);
-  const slots = [];
-  for (let i = 0; i < 48; i++) {
-    const probe = i * 0.5 + 0.25;
-    const counts = emptyTotals();
-    for (const f of list) {
-      const blk = f.schedule.find(b => b.start <= probe && b.end > probe);
-      if (blk) counts[blk.category]++;
-    }
-    let bestCat = 'Leisure', bestCnt = -1;
-    for (const c of cats) {
-      if (counts[c] > bestCnt) { bestCnt = counts[c]; bestCat = c; }
-    }
-    slots.push({ cat: bestCat, pct: Math.round((bestCnt / list.length) * 100), counts });
-  }
-  // Collapse contiguous slots with same modal category
-  const blocks = [];
-  let curCat = slots[0].cat;
-  let curStart = 0;
-  let pctSum = slots[0].pct;
-  let slotCnt = 1;
-  for (let i = 1; i <= 48; i++) {
-    if (i === 48 || slots[i].cat !== curCat) {
-      const avgPct = Math.round(pctSum / slotCnt);
-      const dispCat = curCat === 'Work' ? 'Work Hours' : curCat;
-      blocks.push({
-        start: curStart * 0.5,
-        end: i * 0.5,
-        category: curCat,
-        pct: avgPct,
-        title: `Modal ${dispCat}`,
-        detail: `${avgPct}% of this subgroup is typically in ${dispCat} during this window.`,
-      });
-      if (i < 48) {
-        curCat = slots[i].cat;
-        curStart = i;
-        pctSum = slots[i].pct;
-        slotCnt = 1;
-      }
-    } else {
-      pctSum += slots[i].pct;
-      slotCnt++;
-    }
-  }
-  return blocks;
-}
 
 let lastCompositeBlocks = [];
 let lastCompositeLabel = 'Everyone';
@@ -1205,37 +1203,40 @@ function renderAverageSchedule(scoped) {
   if (!nEl || !barEl || !metricsEl) return;
 
   nEl.textContent = `n = ${list.length}`;
-  el('export-avg-ics-btn').disabled = !list.length;
+  el('export-avg-ics-btn').disabled = true;
+  el('composite-info').innerHTML = '';
+  clearTimeline(barEl);
   inspEl.textContent = 'Select a block to inspect the most common activity.';
   if (!list.length) {
     lastCompositeBlocks = [];
     barEl.innerHTML = `<div class="w-full h-full flex items-center justify-center font-mono text-xs text-muted">No figures in this subgroup under the current scope.</div>`;
+    inspEl.textContent = '';
     metricsEl.innerHTML = '';
     return;
   }
 
   const blocks = buildCompositeSchedule(list);
   lastCompositeBlocks = blocks;
-
+  renderCompositeInfo(blocks, list);
   barEl.innerHTML = blocks.map((b, idx) => {
     const w = ((b.end - b.start) / 24) * 100;
     const color = CATEGORY_META[b.category].color;
     const disp = b.category;
     const showLabel = w >= 10;
     return `
-      <button
-        type="button"
+      <div aria-hidden="true"
         data-avg-idx="${idx}"
         class="timeline-segment relative h-full border-r border-pure/45 last:border-r-0 flex flex-col items-center justify-center overflow-hidden cursor-pointer"
         style="width:${w}%; background-color:${color};"
-        title="${escapeHtml(formatRange(b.start, b.end))} · ${escapeHtml(disp)} (${b.pct}%)"
+        title="${escapeHtml(compositeText(b))}"
       >
+        ${tieMarks(b)}
         ${showLabel ? `<span class="font-mono text-[9px] uppercase tracking-[0.08em] text-white/95 truncate px-1 pointer-events-none">${escapeHtml(disp)}</span>` : ''}
-        ${w >= 14 ? `<span class="font-mono text-[8px] text-white/75 pointer-events-none">${b.pct}%</span>` : ''}
-      </button>
+        ${w >= 17 ? `<span class="font-mono text-[8px] text-white/75 pointer-events-none">${b.pct}% avg</span>` : ''}
+      </div>
     `;
   }).join('') + `<div class="pointer-events-none absolute inset-0 grid grid-cols-8">${Array(8).fill('<div class="border-r border-white/20 last:border-r-0"></div>').join('')}</div>`;
-
+  bindTimeline(barEl, 'Composite day');
   const metrics = list.map(analyzeFigureMetrics);
   const medWake = calcStats(metrics.map(m => m.wake)).median;
   const medBed = medianBedtime(metrics.map(m => m.bedtime));
@@ -1256,9 +1257,7 @@ function renderAverageSchedule(scoped) {
     </div>
   `).join('');
 
-  if (inspEl) {
-    inspEl.textContent = `Showing composite modal schedule for ${label} (n=${list.length}). Hover or click any block above to inspect.`;
-  }
+  inspEl.textContent = 'Select a block for checkpoint and continuous agreement. Stripes mark tied checkpoints.';
 }
 
 function downloadCompositeICS() {
@@ -1266,11 +1265,11 @@ function downloadCompositeICS() {
   const slug = lastCompositeLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const obj = {
     id: `average-${slug}`,
-    name: `Average ${lastCompositeLabel}`,
+    name: `Majority intervals · ${lastCompositeLabel}`,
     profession: 'Composite Schedule',
     era: 'Horologium Archive',
-    source: { citation: `Horologium Modal Average (${lastCompositeLabel})`, url: null },
-    schedule: lastCompositeBlocks,
+    source: { citation: `Horologium · ${lastCompositeLabel} · ${modeName()}` },
+    schedule: consensusSchedule(lastCompositeBlocks, getAverageSubgroupFigures(getScopedFigures()).list),
   };
   previewCalendar(obj);
 }
@@ -1284,7 +1283,7 @@ function describeWork(metrics) {
     const group = metrics.filter(x => x.profession === name);
     if (!group.length) return '';
     const stats = workSummary(group);
-    return `<p><strong>${escapeHtml(name)}</strong> (n = ${stats.people}) · ${formatDuration(stats.daily)} per day · ${formatDuration(stats.longest)} longest session · ${formatDuration(stats.pooled)} per session (${stats.sessions} sessions).</p>`;
+    return `<p><strong>${escapeHtml(name)}</strong> (n = ${stats.people}) · ${formatDuration(stats.daily)} per day · ${formatDuration(stats.longest)} longest session · ${formatDuration(stats.pooled)} per session (${stats.sessions} sessions).</p>${evidenceDetails(group)}`;
   }).join('');
 }
 
@@ -1328,7 +1327,9 @@ function renderStatisticsView() {
       </article>`).join('');
     return;
   }
+
   renderAverageSchedule(scoped);
+  el('stats-evidence').innerHTML = evidenceDetails(scoped) + sensitivityPanel(state.statsScope);
   const perFigure = scoped.map(analyzeFigureMetrics);
   el('stats-headline-finding').innerHTML = 'Medians by discipline. ' + describeWork(perFigure) +
     '<small>Daily and longest-session medians weight each person once. The last median pools sessions.</small>';
@@ -1369,7 +1370,7 @@ function renderStatisticsView() {
   const monoFont = { family: 'JetBrains Mono, monospace', size: 10 };
   const gridColor = '#ECE6DC';
   const tickColor = '#635E57';
-  const hasChart = typeof Chart !== 'undefined';
+
 
   // 2. Sleep Distribution Histogram
   const sleepBins = [
@@ -1381,9 +1382,9 @@ function renderStatisticsView() {
     { label: '9–10h', test: v => v >= 9 && v < 10 },
     { label: '10h+', test: v => v >= 10 },
   ];
-  if (hasChart) {
+  {
     destroyChart('sleep');
-    statsCharts.sleep = new Chart(document.getElementById('chart-sleep-dist'), {
+    statsCharts.sleep = makeChart(document.getElementById('chart-sleep-dist'), {
       type: 'bar',
       data: {
         labels: sleepBins.map(b => b.label),
@@ -1415,9 +1416,9 @@ function renderStatisticsView() {
     { label: '9–11h', test: v => v >= 9 && v < 11 },
     { label: '11h+', test: v => v >= 11 },
   ];
-  if (hasChart) {
+  {
     destroyChart('work');
-    statsCharts.work = new Chart(document.getElementById('chart-work-dist'), {
+    statsCharts.work = makeChart(document.getElementById('chart-work-dist'), {
       type: 'bar',
       data: {
         labels: workBins.map(b => b.label),
@@ -1461,9 +1462,9 @@ function renderStatisticsView() {
     }
   }
   el('stats-peak-callout').textContent = `Peak sample at ${formatHour(peakWorkHour + 0.5)} (${peakWorkPct}% working)`;
-  if (hasChart) {
+  {
     destroyChart('hourly');
-    statsCharts.hourly = new Chart(document.getElementById('chart-hourly-curve'), {
+    statsCharts.hourly = makeChart(document.getElementById('chart-hourly-curve'), {
       type: 'line',
       data: {
         labels: hours.map(h => pad2(h) + ':30'),
@@ -1497,17 +1498,17 @@ function renderStatisticsView() {
   // 5. Sleep vs. Work Scatter Plot + Pearson r
   const rVal = calcPearson(perFigure.map(x => x.sleep), perFigure.map(x => x.work));
   document.getElementById('stats-corr-callout').textContent = `Pearson r = ${rVal.toFixed(2)}`;
-  if (hasChart) {
+  {
     destroyChart('scatter');
     const chronoColors = {
       'Early Bird': '#1D684E',
       'Night Owl': '#C83E2B',
-      'Biphasic Sleeper': '#18283E',
+      'Unclassified': '#18283E',
     };
-    statsCharts.scatter = new Chart(document.getElementById('chart-scatter'), {
+    statsCharts.scatter = makeChart(document.getElementById('chart-scatter'), {
       type: 'scatter',
       data: {
-        datasets: ['Early Bird', 'Night Owl', 'Biphasic Sleeper'].map(ch => ({
+        datasets: ['Early Bird', 'Night Owl', 'Unclassified'].map(ch => ({
           label: ch,
           data: perFigure.filter(x => x.chronotype === ch).map(x => ({ x: x.sleep, y: x.work, name: x.name })),
           backgroundColor: chronoColors[ch] + 'CC',
@@ -1546,9 +1547,9 @@ function renderStatisticsView() {
   ];
   const wakeMed = calcStats(perFigure.map(x => x.wake)).median;
   document.getElementById('stats-wake-callout').textContent = `Median wake: ${formatHour(wakeMed)}`;
-  if (hasChart) {
+  {
     destroyChart('wake');
-    statsCharts.wake = new Chart(document.getElementById('chart-wake-dist'), {
+    statsCharts.wake = makeChart(document.getElementById('chart-wake-dist'), {
       type: 'bar',
       data: {
         labels: wakeBuckets.map(b => b.label),
@@ -1586,9 +1587,9 @@ function renderStatisticsView() {
       owlPct: Math.round((sub.filter(x => x.chronotype === 'Night Owl').length / n) * 100),
     };
   });
-  if (hasChart) {
+  {
     destroyChart('profession');
-    statsCharts.profession = new Chart(document.getElementById('chart-profession'), {
+    statsCharts.profession = makeChart(document.getElementById('chart-profession'), {
       type: 'bar',
       data: {
         labels: profStats.map(p => p.prof),
@@ -1623,16 +1624,17 @@ function renderStatisticsView() {
       exercise: +(sub.reduce((a, b) => a + b.exercise, 0) / n).toFixed(1),
     };
   });
-  if (hasChart) {
+  renderSmallEras(eras, perFigure);
+  {
     destroyChart('era');
-    statsCharts.era = new Chart(document.getElementById('chart-era'), {
-      type: 'line',
+    statsCharts.era = makeChart(document.getElementById('chart-era'), {
+      type: 'bar',
       data: {
         labels: eraStats.map(e => `${e.era} (${e.n})`),
         datasets: [
-          { label: 'Sleep', data: eraStats.map(e => e.sleep), borderColor: CATEGORY_META['Sleep'].color, tension: 0.2, borderWidth: 2 },
-          { label: 'Work Hours', data: eraStats.map(e => e.work), borderColor: CATEGORY_META['Work'].color, tension: 0.2, borderWidth: 2 },
-          { label: 'Exercise', data: eraStats.map(e => e.exercise), borderColor: CATEGORY_META['Exercise'].color, tension: 0.2, borderWidth: 2 },
+          { label: 'Sleep', data: eraStats.map(e => e.n < 5 ? null : e.sleep), backgroundColor: CATEGORY_META['Sleep'].color },
+          { label: 'Work Hours', data: eraStats.map(e => e.n < 5 ? null : e.work), backgroundColor: CATEGORY_META['Work'].color },
+          { label: 'Exercise', data: eraStats.map(e => e.n < 5 ? null : e.exercise), backgroundColor: CATEGORY_META['Exercise'].color },
         ],
       },
       options: {
@@ -1648,7 +1650,7 @@ function renderStatisticsView() {
   }
 
   // 9. Chronotype Comparison Table
-  const chronoRows = ['Early Bird', 'Night Owl', 'Biphasic Sleeper'].map(ch => {
+  const chronoRows = ['Early Bird', 'Night Owl', 'Unclassified'].map(ch => {
     const sub = perFigure.filter(x => x.chronotype === ch);
     const n = sub.length || 1;
     return {
@@ -1692,9 +1694,9 @@ function renderStatisticsView() {
     habit: h,
     count: scoped.filter(f => f.habits.includes(h)).length,
   })).sort((a, b) => b.count - a.count);
-  if (hasChart) {
+  {
     destroyChart('habits');
-    statsCharts.habits = new Chart(document.getElementById('chart-habits'), {
+    statsCharts.habits = makeChart(document.getElementById('chart-habits'), {
       type: 'bar',
       data: {
         labels: habitCounts.map(h => h.habit),
@@ -1767,7 +1769,7 @@ function renderStatisticsView() {
   const avgSprint = calcStats(perFigure.filter(x => x.longestSprint > 0).map(x => x.longestSprint)).mean;
   const splitPct = Math.round((perFigure.filter(x => x.workBlockCount >= 2).length / N) * 100);
   document.getElementById('stats-sprint-callout').textContent = `Mean longest session · ${avgSprint.toFixed(1)}h · ${splitPct}% use 2+ blocks`;
-  if (hasChart) {
+  {
     destroyChart('workBlocks');
     const blockLabels = ['0 blocks', '1 Single Block', '2 Split Blocks', '3+ Blocks'];
     const blockData = [
@@ -1776,7 +1778,7 @@ function renderStatisticsView() {
       perFigure.filter(x => x.workBlockCount === 2).length,
       perFigure.filter(x => x.workBlockCount >= 3).length,
     ];
-    statsCharts.workBlocks = new Chart(document.getElementById('chart-work-blocks'), {
+    statsCharts.workBlocks = makeChart(document.getElementById('chart-work-blocks'), {
       type: 'bar',
       data: {
         labels: blockLabels,
@@ -1798,7 +1800,7 @@ function renderStatisticsView() {
   const validLatency = perFigure.filter(x => x.wakeToWork !== null);
   const medLatency = calcStats(validLatency.map(x => x.wakeToWork)).median;
   document.getElementById('stats-latency-callout').textContent = `Median wake-to-work lag: ${medLatency.toFixed(1)}h`;
-  if (hasChart) {
+  {
     destroyChart('firstWork');
     const fwBuckets = [
       { label: '<6 AM', test: h => h !== null && h < 6 },
@@ -1808,7 +1810,7 @@ function renderStatisticsView() {
       { label: '10a–12p', test: h => h !== null && h >= 10 && h < 12 },
       { label: '12 PM+', test: h => h !== null && h >= 12 },
     ];
-    statsCharts.firstWork = new Chart(document.getElementById('chart-first-work'), {
+    statsCharts.firstWork = makeChart(document.getElementById('chart-first-work'), {
       type: 'bar',
       data: {
         labels: fwBuckets.map(b => b.label),
@@ -1829,7 +1831,7 @@ function renderStatisticsView() {
   // 14. Work-to-Sleep Ratio Distribution
   const ratioMean = calcStats(perFigure.map(x => x.workSleepRatio)).mean;
   document.getElementById('stats-ratio-callout').textContent = `Mean ratio: ${ratioMean.toFixed(2)}×`;
-  if (hasChart) {
+  {
     destroyChart('ratio');
     const ratioBins = [
       { label: '<0.5×', test: r => r < 0.5 },
@@ -1838,7 +1840,7 @@ function renderStatisticsView() {
       { label: '1.1–1.5×', test: r => r >= 1.1 && r < 1.5 },
       { label: '1.5×+', test: r => r >= 1.5 },
     ];
-    statsCharts.ratio = new Chart(document.getElementById('chart-work-sleep-ratio'), {
+    statsCharts.ratio = makeChart(document.getElementById('chart-work-sleep-ratio'), {
       type: 'bar',
       data: {
         labels: ratioBins.map(b => b.label),
@@ -1867,9 +1869,9 @@ function renderStatisticsView() {
   ];
   const before11Pct = Math.round((perFigure.filter(x => x.bedtime >= 17 && x.bedtime <= 23).length / N) * 100);
   document.getElementById('stats-bedtime-callout').textContent = `${before11Pct}% in bed by 11:00 PM`;
-  if (hasChart) {
+  {
     destroyChart('bedtime');
-    statsCharts.bedtime = new Chart(document.getElementById('chart-bedtime-dist'), {
+    statsCharts.bedtime = makeChart(document.getElementById('chart-bedtime-dist'), {
       type: 'bar',
       data: {
         labels: bedBins.map(b => b.label),
@@ -1901,7 +1903,10 @@ function renderStatisticsView() {
         <div class="grid grid-cols-12 sm:grid-cols-[repeat(24,minmax(0,1fr))] gap-px bg-rule border border-rule">
           ${arr.map((v, hr) => {
             const alpha = Math.max(0.06, v / maxV);
-            return `<div class="h-8 flex flex-col items-center justify-center font-mono text-[9px]" style="background:${hex}; opacity:${alpha.toFixed(2)}; color:${alpha > 0.45 ? '#FFFFFF' : '#111110'}" title="${pad2(hr)}:30 · ${v}%">${hr % 3 === 0 ? pad2(hr) : ''}</div>`;
+            return `<div class="bg-pure text-ink font-mono text-[10px]" title="${pad2(hr)}:30 · ${v}%">
+              <div class="h-6" style="background:${hex};opacity:${alpha.toFixed(2)}"></div>
+              <div class="text-center h-4">${hr % 3 === 0 ? pad2(hr) : ''}</div>
+            </div>`;
           }).join('')}
         </div>
       </div>
@@ -2043,16 +2048,18 @@ function initStats() {
   el('stat-avg-work').textContent = formatDuration(calcStats(metrics.map(f => f.work)).mean);
   el('stat-avg-sleep').textContent = formatDuration(calcStats(metrics.map(f => f.sleep)).mean);
   el('kpi-scope').textContent = `Means across ${metrics.length} eligible reconstructions · ${modeName()}. Plans, satire and incomplete days excluded.`;
+  el('atlas-evidence').innerHTML = evidenceDetails(metrics);
+  el('patterns-evidence').innerHTML = evidenceDetails(selected) + sensitivityPanel('clocked');
   el('patterns-scope').textContent = `Original selection · ${selected.length} eligible reconstructions · ${modeName()}`;
   const card = (title, lines) => `<article class="bg-pure p-5 space-y-3">
-    <h3 class="font-editorial text-2xl">${title}</h3><div class="space-y-2 text-sm">${lines}</div>
+    <h3 class="font-editorial text-2xl">${title}</h3><div class="space-y-2 analysis">${lines}</div>
   </article>`;
   function compareGroups(key, groups, measure) {
     return groups.map(name => {
       const group = selected.filter(x => x[key] === name);
       if (!group.length) return '';
       const value = calcStats(group.map(x => x[measure])).median;
-      return `<p>${escapeHtml(name)} (n = ${group.length}) · <strong>${formatDuration(value)}</strong></p>`;
+      return `<p>${escapeHtml(name)} (n = ${group.length}) · <strong>${formatDuration(value)}</strong></p>${evidenceDetails(group, measure === 'exercise' ? 'Exercise' : 'Work')}`;
     }).join('');
   }
   const early = selected.filter(x => x.chronotype === 'Early Bird');
@@ -2078,29 +2085,20 @@ function renderAtlas() {
 }
 
 function syncRoute() {
-  const params = new URLSearchParams();
-  if (state.activeDetailId) params.set('figure', state.activeDetailId);
-  if (state.activeView === 'stats') {
-    params.set('stats', '');
-    if (state.statsScope !== 'all') params.set('scope', state.statsScope);
-  }
-  if (state.shared) params.set('compare', state.compareIds.join(','));
-  if (state.shared || state.workMode !== 'all') params.set('work', state.workMode);
-  const hash = params.toString().replace(/(^|&)stats=/, '$1stats');
+  const hash = viewHash(state);
   history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
 }
 
 function readRoute() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  const id = params.get('figure');
+  const selector = el('avg-subgroup-select');
+  const groups = [...selector.options].map(o => o.value);
+  const { figure, ...view } = viewFromHash(location.hash, preferences, groups, archive);
   if (drawer.open) closeDetailDrawer();
-  state.shared = params.has('compare');
-  if (state.shared) state.compareIds = cleanIds(params.get('compare').split(','), archive, 3);
-  if (params.has('work')) state.workMode = params.get('work') === 'craft' ? 'craft' : 'all';
-  state.statsScope = ['reported', 'clocked'].includes(params.get('scope')) ? params.get('scope') : 'all';
+  Object.assign(state, view);
+  selector.value = state.avgSubgroup;
   renderAtlas();
-  switchView(params.has('stats') ? 'stats' : 'atlas');
-  if (id) openDetailDrawer(id);
+  switchView(state.activeView);
+  if (figure) openDetailDrawer(figure);
 }
 
 function keepFocus(event, dialog) {
@@ -2114,6 +2112,7 @@ function keepFocus(event, dialog) {
 }
 
 function bindEvents() {
+  bindAdditionalControls();
   const searchInput = document.getElementById('search-input');
   let searchTracked = false;
   searchInput.addEventListener('input', e => {
@@ -2177,7 +2176,7 @@ function bindEvents() {
     input.addEventListener('change', () => {
       state.workMode = input.value;
       state.highlightedCategory = null;
-      persistState();
+      persistState(true);
       syncRoute();
       renderAtlas();
       if (state.activeView === 'stats') renderStatisticsView();
@@ -2215,29 +2214,11 @@ function bindEvents() {
   });
   document.getElementById('avg-subgroup-select').addEventListener('change', e => {
     state.avgSubgroup = e.target.value;
+    syncRoute();
     renderAverageSchedule(getScopedFigures());
   });
   document.getElementById('export-avg-ics-btn').addEventListener('click', downloadCompositeICS);
-  const avgBar = document.getElementById('avg-sched-bar');
-  const inspectAvg = e => {
-    const btn = e.target.closest('[data-avg-idx]');
-    if (!btn) return;
-    const blk = lastCompositeBlocks[Number(btn.dataset.avgIdx)];
-    if (!blk) return;
-    let sH = blk.start, eH = blk.end, pct = blk.pct;
-    if (lastCompositeBlocks.length >= 2) {
-      const first = lastCompositeBlocks[0], last = lastCompositeBlocks[lastCompositeBlocks.length - 1];
-      if (first.start === 0 && last.end === 24 && first.category === last.category && (blk === first || blk === last)) {
-        sH = last.start; eH = first.end; pct = Math.round((first.pct * first.end + last.pct * (24 - last.start)) / (first.end + 24 - last.start));
-      }
-    }
-    const disp = blk.category;
-    const color = CATEGORY_META[blk.category].color;
-    document.getElementById('avg-sched-inspector').innerHTML =
-      `<span class="inline-block w-2 h-2 mr-1.5" style="background-color:${color}"></span><strong class="text-ink">${escapeHtml(lastCompositeLabel)}</strong> &middot; <span class="text-ink">${escapeHtml(formatRange(sH, eH))}</span> &middot; <strong>${escapeHtml(disp)}</strong> (${pct}% of subgroup active in this window)`;
-  };
-  avgBar.addEventListener('mouseover', inspectAvg);
-  avgBar.addEventListener('click', inspectAvg);
+  el('composite-info').addEventListener('click', e => inspectBlock(e.target.closest('[data-avg-idx]')));
 
   document.getElementById('back-to-top-btn').addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2363,28 +2344,14 @@ function bindEvents() {
       return;
     }
 
-    inspectSegment(e);
+    inspectBlock(e.target.closest('#time-list [data-inspect-person]'));
   });
 
-  el('comparison-rows').addEventListener('mouseover', inspectSegment);
-  el('comparison-rows').addEventListener('focusin', inspectSegment);
-  avgBar.addEventListener('focusin', inspectAvg);
-  function inspectSegment(e) {
-    const segBtn = e.target.closest('[data-inspect-person]');
-    if (!segBtn) return;
-    const pid = segBtn.dataset.inspectPerson;
-    const idx = Number(segBtn.dataset.inspectIdx);
-    if (pid === '__user__') {
-      const blocks = buildUserScheduleBlocks();
-      if (blocks[idx]) updateInspector('Your Schedule', blocks[idx], blocks);
-    } else {
-      const fig = FIGURES.find(f => f.id === pid);
-      if (fig && fig.schedule[idx]) updateInspector(fig.name, fig.schedule[idx], fig.schedule);
-    }
-  }
+
 }
 
 loadPersistedState();
+preferences = savedView(state, null, true);
 syncPersonalFields();
 bindEvents();
 updateLiveClockLabel();
